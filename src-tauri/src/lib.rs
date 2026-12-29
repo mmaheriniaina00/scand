@@ -167,6 +167,8 @@ fn start_download(
             site: book.site,
             book_url: book.url.clone(),
             title: book.title.clone(),
+            all_chapters: book.chapters.clone(),
+            page_counts: book.page_counts.clone(),
             // Only known chapters: ids become file names.
             chapters: chapters
                 .into_iter()

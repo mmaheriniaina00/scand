@@ -13,6 +13,8 @@ use std::{
 pub struct Settings {
     pub output_dir: PathBuf,
     pub create_cbz: bool,
+    /// One CBZ for the whole book instead of one per chapter.
+    pub single_cbz: bool,
     pub delete_images_after_cbz: bool,
     pub open_folder_when_done: bool,
 }
@@ -22,6 +24,7 @@ impl Default for Settings {
         Self {
             output_dir: PathBuf::new(),
             create_cbz: true,
+            single_cbz: false,
             delete_images_after_cbz: true,
             open_folder_when_done: true,
         }

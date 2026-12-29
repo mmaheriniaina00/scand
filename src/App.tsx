@@ -10,7 +10,10 @@ interface Job {
   title: string;
   chapters: string[];
   live: Record<string, Live>;
+  /** The CBZ of the whole book is being written. */
+  bundling: boolean;
   finished: "no" | "done" | "cancelled";
+  error: string | null;
 }
 
 const nothing: Set<string> = new Set();
@@ -19,8 +22,15 @@ const noLive: Record<string, Live> = {};
 function advance(job: Job, event: DownloadEvent): Job {
   if (event.type === "finished") {
     const failed = Object.entries(job.live).filter(([, live]) => live.state === "failed");
-    return { ...job, live: Object.fromEntries(failed), finished: event.cancelled ? "cancelled" : "done" };
+    return {
+      ...job,
+      live: Object.fromEntries(failed),
+      bundling: false,
+      finished: event.cancelled ? "cancelled" : "done",
+      error: event.error,
+    };
   }
+  if (event.type === "bundling") return { ...job, bundling: true };
   const live = { ...job.live };
   switch (event.type) {
     case "chapter-started":
@@ -101,7 +111,7 @@ export function App() {
     attempt(async () => {
       const live = Object.fromEntries(chapters.map((c) => [c, { state: "queued", progress: 0 } as Live]));
       jobUrl.current = target.url;
-      setJob({ url: target.url, title: target.title, chapters, live, finished: "no" });
+      setJob({ url: target.url, title: target.title, chapters, live, bundling: false, finished: "no", error: null });
       try {
         await api.startDownload(target.url, chapters);
         select(target.url, nothing);
@@ -362,7 +372,7 @@ function JobBar({ job, onCancel, onDismiss }: { job: Job; onCancel: () => void; 
   const active = entries.find(([, l]) => l.state === "active");
   const waiting = entries.filter(([, l]) => l.state === "queued").length;
   const settled = job.chapters.length - waiting - (active ? 1 : 0);
-  const progress = (settled + (active?.[1].progress ?? 0)) / job.chapters.length;
+  const progress = job.bundling ? 1 : (settled + (active?.[1].progress ?? 0)) / job.chapters.length;
   const saved = job.chapters.length - failed.length;
 
   let status: string;
@@ -370,6 +380,8 @@ function JobBar({ job, onCancel, onDismiss }: { job: Job; onCancel: () => void; 
     status = "Téléchargement arrêté. Les images déjà reçues seront réutilisées.";
   } else if (job.finished === "done") {
     status = `${plural(saved, "chapitre")} sur ${job.chapters.length} enregistré${saved > 1 ? "s" : ""}.`;
+  } else if (job.bundling) {
+    status = "Regroupement des chapitres dans un seul CBZ…";
   } else {
     status = active ? `Chapitre ${active[0]}, ${settled + 1} sur ${job.chapters.length}` : "Préparation…";
   }
@@ -380,7 +392,7 @@ function JobBar({ job, onCancel, onDismiss }: { job: Job; onCancel: () => void; 
         <strong>{job.title}</strong>
         <span role="status">{status}</span>
         {job.finished === "no" ? (
-          <button type="button" className="quiet" onClick={onCancel}>
+          <button type="button" className="quiet" onClick={onCancel} disabled={job.bundling}>
             Arrêter
           </button>
         ) : (
@@ -390,6 +402,7 @@ function JobBar({ job, onCancel, onDismiss }: { job: Job; onCancel: () => void; 
         )}
       </div>
       {job.finished === "no" && <progress value={progress} aria-label="Progression du téléchargement" />}
+      {job.error && <p role="alert">{job.error}</p>}
       {failed.length > 0 && (
         <details>
           <summary>{plural(failed.length, "chapitre")} en échec</summary>

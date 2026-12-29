@@ -8,6 +8,7 @@ use crate::{
 use futures::{StreamExt, stream};
 use serde::Serialize;
 use std::{
+    collections::HashMap,
     path::{Path, PathBuf},
     time::Duration,
 };
@@ -23,7 +24,11 @@ pub struct Job {
     pub site: Site,
     pub book_url: String,
     pub title: String,
+    /// Chapters to download.
     pub chapters: Vec<String>,
+    /// Every chapter of the book, and the page counts known so far.
+    pub all_chapters: Vec<String>,
+    pub page_counts: HashMap<String, usize>,
     pub settings: Settings,
 }
 
@@ -51,8 +56,12 @@ pub enum Event {
         message: String,
         partial: bool,
     },
+    /// Chapters are downloaded, the CBZ of the whole book is being written.
+    Bundling,
+    /// `error`: the CBZ of the whole book could not be written.
     Finished {
         cancelled: bool,
+        error: Option<String>,
     },
 }
 
@@ -62,6 +71,7 @@ pub async fn run(
     cancel: &CancellationToken,
     emit: &(dyn Fn(Event) + Send + Sync),
 ) {
+    let mut saved = Vec::new();
     for chapter in &job.chapters {
         if cancel.is_cancelled() {
             break;
@@ -76,9 +86,12 @@ pub async fn run(
             outcome = download_chapter(client, job, chapter, emit) => outcome,
         };
         emit(match outcome {
-            Ok(()) => Event::ChapterDone {
-                chapter: chapter.clone(),
-            },
+            Ok(()) => {
+                saved.push(chapter.clone());
+                Event::ChapterDone {
+                    chapter: chapter.clone(),
+                }
+            }
             Err(Failure { message, partial }) => Event::ChapterFailed {
                 chapter: chapter.clone(),
                 message,
@@ -86,9 +99,46 @@ pub async fn run(
             },
         });
     }
-    emit(Event::Finished {
-        cancelled: cancel.is_cancelled(),
-    });
+    let cancelled = cancel.is_cancelled();
+    // Once per run, even a stopped one: each update rewrites the whole file.
+    let error = if job.settings.create_cbz && job.settings.single_cbz && !saved.is_empty() {
+        emit(Event::Bundling);
+        bundle(job, saved).await.err()
+    } else {
+        None
+    };
+    emit(Event::Finished { cancelled, error });
+}
+
+async fn bundle(job: &Job, saved: Vec<String>) -> Result<(), String> {
+    let (output, title) = (job.settings.output_dir.clone(), job.title.clone());
+    let (chapters, page_counts) = (job.all_chapters.clone(), job.page_counts.clone());
+    let image_dirs = tauri::async_runtime::spawn_blocking(move || {
+        files::update_bundle(&output, &title, &saved, &chapters, &page_counts)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+    .map_err(|e| {
+        format!(
+            "Images enregistrées, mais création de {} impossible : {e}",
+            files::bundle_path(&job.settings.output_dir, &job.title).display()
+        )
+    })?;
+    if job.settings.delete_images_after_cbz {
+        for dir in image_dirs {
+            delete_images(&dir).await?;
+        }
+    }
+    Ok(())
+}
+
+async fn delete_images(dir: &Path) -> Result<(), String> {
+    fs::remove_dir_all(dir).await.map_err(|e| {
+        format!(
+            "CBZ créé, mais suppression de {} impossible : {e}",
+            dir.display()
+        )
+    })
 }
 
 struct Failure {
@@ -172,7 +222,7 @@ async fn save_chapter(
         });
     }
 
-    if settings.create_cbz {
+    if settings.create_cbz && !settings.single_cbz {
         let cbz = files::cbz_path(output, title, chapter);
         let (source, target) = (dir.clone(), cbz.clone());
         tauri::async_runtime::spawn_blocking(move || files::create_cbz(&source, &target))
@@ -186,12 +236,7 @@ async fn save_chapter(
                 partial: true,
             })?;
         if settings.delete_images_after_cbz {
-            fs::remove_dir_all(&dir).await.map_err(|e| {
-                format!(
-                    "CBZ créé, mais suppression de {} impossible : {e}",
-                    dir.display()
-                )
-            })?;
+            delete_images(&dir).await?;
         }
     }
     Ok(())
@@ -343,6 +388,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn bundling_replaces_chapter_cbz_and_removes_images() {
+        let tmp = tempfile::tempdir().unwrap();
+        let settings = Settings {
+            output_dir: tmp.path().into(),
+            single_cbz: true,
+            ..Settings::default()
+        };
+        let pages = [serve().join("ok1.jpg").unwrap()];
+        let client = sites::http_client();
+        let saved = save_chapter(&client, "A", "1", &pages, &settings, &|_| {}).await;
+        assert!(saved.is_ok());
+        assert!(!files::cbz_path(tmp.path(), "A", "1").exists());
+
+        let job = Job {
+            site: Site::ScanVf,
+            book_url: "https://invalid.invalid".into(),
+            title: "A".into(),
+            chapters: vec!["1".into()],
+            all_chapters: vec!["1".into()],
+            page_counts: HashMap::new(),
+            settings,
+        };
+        bundle(&job, vec!["1".into()]).await.unwrap();
+        assert!(files::bundle_path(tmp.path(), "A").exists());
+        assert!(!files::chapter_dir(tmp.path(), "A", "1").exists());
+    }
+
+    #[tokio::test]
     async fn cancelled_job_stops_without_starting() {
         let cancel = CancellationToken::new();
         cancel.cancel();
@@ -351,6 +424,8 @@ mod tests {
             book_url: "https://invalid.invalid".into(),
             title: "A".into(),
             chapters: vec!["1".into()],
+            all_chapters: vec!["1".into()],
+            page_counts: HashMap::new(),
             settings: Settings::default(),
         };
         let events = Mutex::new(Vec::new());
@@ -360,7 +435,10 @@ mod tests {
         .await;
         assert_eq!(
             events.into_inner().unwrap(),
-            [Event::Finished { cancelled: true }]
+            [Event::Finished {
+                cancelled: true,
+                error: None
+            }]
         );
     }
 
@@ -374,6 +452,8 @@ mod tests {
             book_url: "https://lelscan.net/one-piece/".into(),
             title: "One Piece".into(),
             chapters: vec!["1142".into(), "99999".into()],
+            all_chapters: vec!["1142".into()],
+            page_counts: HashMap::new(),
             settings: Settings {
                 output_dir: tmp.path().into(),
                 ..Settings::default()

@@ -34,7 +34,7 @@ export function SettingsDialog({ settings, onClose, onSaved }: Props) {
     }
   };
 
-  const toggle = (key: "createCbz" | "deleteImagesAfterCbz" | "openFolderWhenDone") => ({
+  const toggle = (key: "createCbz" | "singleCbz" | "deleteImagesAfterCbz" | "openFolderWhenDone") => ({
     type: "checkbox",
     checked: draft[key],
     onChange: () => setDraft((d) => ({ ...d, [key]: !d[key] })),
@@ -52,7 +52,11 @@ export function SettingsDialog({ settings, onClose, onSaved }: Props) {
       </div>
       <label>
         <input {...toggle("createCbz")} />
-        Créer un fichier CBZ par chapitre
+        Créer des fichiers CBZ
+      </label>
+      <label>
+        <input {...toggle("singleCbz")} disabled={!draft.createCbz} />
+        Regrouper tous les chapitres d'un manga dans un seul CBZ
       </label>
       <label>
         <input {...toggle("deleteImagesAfterCbz")} disabled={!draft.createCbz} />

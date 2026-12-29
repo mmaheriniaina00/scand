@@ -16,6 +16,7 @@ export interface Book {
 export interface Settings {
   outputDir: string;
   createCbz: boolean;
+  singleCbz: boolean;
   deleteImagesAfterCbz: boolean;
   openFolderWhenDone: boolean;
 }
@@ -25,7 +26,8 @@ export type DownloadEvent =
   | { type: "pages"; chapter: string; done: number; total: number }
   | { type: "chapter-done"; chapter: string }
   | { type: "chapter-failed"; chapter: string; message: string; partial: boolean }
-  | { type: "finished"; cancelled: boolean };
+  | { type: "bundling" }
+  | { type: "finished"; cancelled: boolean; error: string | null };
 
 export const siteNames: Record<Site, string> = {
   "anime-sama": "anime-sama",
