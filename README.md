@@ -16,9 +16,11 @@ Get the file for your system on the [releases page](https://github.com/mmaherini
 
 | System  | File                         |
 | ------- | ---------------------------- |
-| Linux   | `.AppImage`, `.deb` or `.rpm` |
+| Linux   | `.AppImage`, `.deb`, `.rpm`, or `.pkg.tar.zst` for Arch Linux |
 | Windows | `.exe`                       |
 | macOS   | `.dmg`, for Apple and Intel processors |
+
+On Arch Linux, install the package with `sudo pacman -U scand-bin-*.pkg.tar.zst`.
 
 The app is not signed with a paid certificate, so the system warns you the first time:
 

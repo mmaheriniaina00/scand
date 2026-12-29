@@ -1,0 +1,21 @@
+# Repacks the .deb for Arch Linux. Run by .github/workflows/build.yml, which puts scand.deb and
+# LICENSE beside this file and gives the version of the app in VERSION.
+pkgname=scand-bin
+pkgver="${VERSION//-/_}"
+pkgrel=1
+pkgdesc="Download manga chapters, read them, and pack them for an e-reader"
+arch=('x86_64')
+url="https://github.com/mmaheriniaina00/scand"
+license=('MIT')
+depends=('webkit2gtk-4.1' 'gtk3')
+provides=('scand')
+conflicts=('scand')
+options=('!strip' '!debug')
+source=('scand.deb' 'LICENSE')
+noextract=('scand.deb')
+sha256sums=('SKIP' 'SKIP')
+
+package() {
+  bsdtar -xOf scand.deb 'data.tar.*' | bsdtar -xf - -C "$pkgdir"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

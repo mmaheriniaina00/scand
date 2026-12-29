@@ -111,6 +111,26 @@ jobs:
       - name: Build
         run: pnpm tauri build ${{ matrix.args }}
 
+      # Tauri makes no pacman package. makepkg only runs on Arch, and not as root
+      - name: Build the Arch Linux package
+        if: runner.os == 'Linux'
+        env:
+          BUNDLES: ${{ matrix.bundles }}
+        run: |
+          mkdir -p "$BUNDLES/arch"
+          cp packaging/arch/PKGBUILD LICENSE "$BUNDLES/arch/"
+          cp "$BUNDLES"/deb/*.deb "$BUNDLES/arch/scand.deb"
+          docker run --rm -v "$PWD/$BUNDLES/arch:/out" \
+            -e VERSION="$(jq -r .version src-tauri/tauri.conf.json)" \
+            docker.io/library/archlinux:base-devel bash -ec '
+              useradd builder
+              install -d -o builder /build
+              cp /out/{PKGBUILD,LICENSE,scand.deb} /build/
+              cd /build
+              runuser -u builder -- makepkg --nodeps
+              cp ./*.pkg.tar.zst /out/
+            '
+
       - uses: actions/upload-artifact@v7
         with:
           name: scand-${{ matrix.name }}
@@ -119,6 +139,7 @@ jobs:
             ${{ matrix.bundles }}/deb/*.deb
             ${{ matrix.bundles }}/rpm/*.rpm
             ${{ matrix.bundles }}/appimage/*.AppImage
+            ${{ matrix.bundles }}/arch/*.pkg.tar.zst
             ${{ matrix.bundles }}/nsis/*.exe
             ${{ matrix.bundles }}/dmg/*.dmg
 

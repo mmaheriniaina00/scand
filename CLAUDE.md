@@ -26,7 +26,7 @@ cargo clippy --all-targets
 cargo fmt
 ```
 
-`.github/workflows/build.yml` tests and builds on Linux, Windows and macOS: by hand (`gh workflow run build.yml`) for artifacts, or on a `v*` tag, equal to the version in `tauri.conf.json`, for a draft release. Nothing is signed with a paid certificate.
+`.github/workflows/build.yml` tests and builds on Linux, Windows and macOS: by hand (`gh workflow run build.yml`) for artifacts, or on a `v*` tag, equal to the version in `tauri.conf.json`, for a draft release. Nothing is signed with a paid certificate. The Arch Linux package is the `.deb` repacked by `packaging/arch/PKGBUILD`.
 
 There is no frontend linter or test suite. Run the `--ignored` tests after touching `sites/`, and first when a user reports that a site stopped working.
 
