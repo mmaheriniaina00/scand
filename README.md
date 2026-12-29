@@ -29,3 +29,7 @@ cargo test -- --ignored   # contre les vrais sites, pour repérer un changement 
 - `src-tauri/src/files.rs` : noms de fichiers et CBZ (`One Piece/One Piece c0012.cbz`)
 - `src-tauri/src/store.rs` : réglages et bibliothèque (`~/.config/app.scand.desktop/library.json`)
 - `src/` : interface React
+
+## Licence
+
+[MIT](LICENSE)
