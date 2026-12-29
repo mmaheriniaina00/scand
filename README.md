@@ -1,20 +1,52 @@
 # scand
 
-An app for Linux, Windows and macOS to download manga chapters and pack them as CBZ.
-Written in Rust, Tauri 2 and React. The interface is in French.
+A desktop app to download manga chapters, read them, and pack them for an e-reader. For Linux, Windows and macOS. The interface is in French.
 
-Search a manga by title on every site at once, or paste a link to it. Downloaded chapters can be read in the app, one page at a time, from right to left or left to right.
+## Features
 
-Supported sites: anime-sama, scan-vf.net, lelscan.net (formerly lelscans.net).
+- **Search** a manga by title, or paste a link to it.
+- **Download** the chapters you pick, one by one or by range. A download that was stopped resumes where it was.
+- **Read** in the app, one page at a time like on an e-reader: from right to left or left to right, in full screen if you like, and back at the page where you stopped.
+- **Pack** chapters as CBZ, one file per chapter or one for the whole manga.
+- **Fit an e-reader**: pages are cut and scaled for the screen of your Kobo or Kindle, with a PDF copy for Kindles, which do not open CBZ files.
 
 ## Install
 
-The installers are on the [releases page](https://github.com/mmaheriniaina00/scand/releases). They are not signed with a paid certificate, so the first launch needs a confirmation:
+Get the file for your system on the [releases page](https://github.com/mmaheriniaina00/scand/releases):
+
+| System  | File                         |
+| ------- | ---------------------------- |
+| Linux   | `.AppImage`, `.deb` or `.rpm` |
+| Windows | `.exe`                       |
+| macOS   | `.dmg`, for Apple and Intel processors |
+
+The app is not signed with a paid certificate, so the system warns you the first time:
 
 - Windows: "More info", then "Run anyway".
 - macOS: open the app once, then allow it in System Settings, Privacy & Security.
 
-To publish a version, set it in `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` and `package.json`, then push a tag such as `v0.1.0`: the installers are built and put in a draft release.
+## Reading
+
+| To                       | Mouse                     | Keyboard                         |
+| ------------------------ | ------------------------- | -------------------------------- |
+| Turn the page            | Left or right of the page | Arrows, Space, Page Up/Down      |
+| Go to the first or last page |                       | Home, End                        |
+| Show or hide the bar     | Middle of the page        | Enter                            |
+| Full screen              | Button in the bar         | F11 or F                         |
+| Close                    | Button in the bar         | Escape                           |
+
+The bar also has the chapter, the page and the reading direction.
+
+## Files
+
+Chapters go in the download folder chosen in the settings, `scand` in your downloads by default:
+
+```text
+One Piece/One Piece c0012.cbz   one chapter
+One Piece/One Piece.cbz         the whole manga, when packed in one file
+```
+
+Removing a manga from the library keeps its files.
 
 ## Development
 
@@ -23,32 +55,29 @@ Requirements: Rust, Node, pnpm and the [Tauri system dependencies](https://tauri
 ```sh
 pnpm install
 pnpm tauri dev      # run the app
-pnpm tauri build    # build the packages
+pnpm tauri build    # build the packages of your system
 ```
 
 Tests, from `src-tauri/`:
 
 ```sh
 cargo test                # offline
-cargo test -- --ignored   # against the real sites, to spot changes on their side
+cargo test -- --ignored   # over the network
 ```
 
-## Font
+The app is written in Rust with [Tauri 2](https://tauri.app). The interface, in `src/`, uses React and the [Carbon Design System](https://carbondesignsystem.com).
+
+### Font
 
 The interface uses [Sentient](https://www.fontshare.com/fonts/sentient). Its license allows embedding it in an app but not sharing it in a repository, so download it and put `Sentient-Variable.woff2` in `public/fonts/`, as the build on GitHub does. Without it, the interface falls back to IBM Plex Sans.
 
-## Layout
+### Publish a version
 
-- `src-tauri/src/commands/`: what the interface can call
-- `src-tauri/src/sites/`: searches each site, reads its URLs and pages
-- `src-tauri/src/covers.rs`: covers shown in the interface, kept in `~/.cache/app.scand.desktop/covers`
-- `src-tauri/src/pages.rs`: pages shown while reading. Glued pages are cut first, and kept in `~/.cache/app.scand.desktop/reading`
-- `src-tauri/src/download/`: download, resume, cancel
-- `src-tauri/src/files/`: file names and CBZ (`One Piece/One Piece c0012.cbz`, or `One Piece/One Piece.cbz` when all chapters are packed together)
-- `src-tauri/src/reader.rs`: cuts, scales and centres pages for the chosen Kobo or Kindle
-- `src-tauri/src/pdf.rs`: PDF copy of each CBZ for Kindles, which do not open CBZ files
-- `src-tauri/src/store.rs`: settings and library (`~/.config/app.scand.desktop/library.json`)
-- `src/`: React interface, built with the [Carbon Design System](https://carbondesignsystem.com)
+1. Set the version in `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` and `package.json`, then run `cargo check` in `src-tauri/` to update `Cargo.lock`.
+2. Commit, then push a tag with the same version, such as `v0.1.0`.
+3. GitHub builds the installers and puts them in a draft release, to check and publish.
+
+To build without publishing, run the "Build" workflow by hand: the installers are kept with the run.
 
 ## License
 
