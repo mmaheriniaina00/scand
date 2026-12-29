@@ -1,6 +1,10 @@
 //! Settings and library, saved as one JSON file in the user's config folder.
 
-use crate::{reader::Reader, sites::Site};
+use crate::{
+    files,
+    reader::Reader,
+    sites::{BookInfo, Site, Target},
+};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::HashMap,
@@ -81,6 +85,63 @@ impl Store {
         write_atomically(&self.path, &self.data)
             .map_err(|e| format!("Impossible d'enregistrer {} : {e}", self.path.display()))
     }
+
+    pub fn book(&self, url: &str) -> Option<&Book> {
+        self.data.books.iter().find(|b| b.url == url)
+    }
+
+    /// Adds a book, or refreshes its chapter list when it is already in the library.
+    pub fn add_book(&mut self, target: Target, info: BookInfo) -> Result<&Book, String> {
+        let books = &mut self.data.books;
+        let index = match books.iter().position(|b| b.url == target.book_url) {
+            // The title is kept: it names the folders already on disk.
+            Some(index) => {
+                books[index].chapters = info.chapters;
+                index
+            }
+            None => {
+                let title = unique_title(books, info.title, target.site);
+                books.push(Book {
+                    url: target.book_url,
+                    site: target.site,
+                    title,
+                    chapters: info.chapters,
+                    page_counts: HashMap::new(),
+                });
+                books.len() - 1
+            }
+        };
+        self.save()?;
+        Ok(&self.data.books[index])
+    }
+
+    pub fn remove_book(&mut self, url: &str) -> Result<(), String> {
+        self.data.books.retain(|b| b.url != url);
+        self.save()
+    }
+
+    pub fn remember_page_count(
+        &mut self,
+        url: &str,
+        chapter: &str,
+        total: usize,
+    ) -> Result<(), String> {
+        let Some(book) = self.data.books.iter_mut().find(|b| b.url == url) else {
+            return Ok(());
+        };
+        book.page_counts.insert(chapter.into(), total);
+        self.save()
+    }
+}
+
+/// The title names the download folder: the same manga from two sites must not share one.
+fn unique_title(books: &[Book], title: String, site: Site) -> String {
+    let folder = files::safe_name(&title);
+    if books.iter().any(|b| files::safe_name(&b.title) == folder) {
+        format!("{title} ({})", site.name())
+    } else {
+        title
+    }
 }
 
 fn write_atomically(path: &Path, data: &Data) -> io::Result<()> {
@@ -124,5 +185,19 @@ mod tests {
             fs::read_to_string(path.with_extension("json.broken")).unwrap(),
             "{oops"
         );
+    }
+
+    #[test]
+    fn same_manga_from_two_sites_gets_two_folders() {
+        let book = Book {
+            url: "https://lelscan.net/one-piece/".into(),
+            site: Site::LelScan,
+            title: "One Piece".into(),
+            chapters: vec![],
+            page_counts: HashMap::new(),
+        };
+        let add = |books: &[Book]| unique_title(books, "One Piece".into(), Site::ScanVf);
+        assert_eq!(add(&[]), "One Piece");
+        assert_eq!(add(&[book]), "One Piece (scan-vf.net)");
     }
 }
