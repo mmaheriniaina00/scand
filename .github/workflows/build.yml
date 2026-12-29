@@ -34,9 +34,10 @@ jobs:
           - name: windows
             runner: windows-latest
             bundles: src-tauri/target/release/bundle
-          # One app for both Apple and Intel processors
+          # One app for both Apple and Intel processors. Built on Intel: runs waited in vain for a
+          # free Apple machine
           - name: macos
-            runner: macos-latest
+            runner: macos-15-intel
             args: --target universal-apple-darwin
             targets: aarch64-apple-darwin x86_64-apple-darwin
             bundles: src-tauri/target/universal-apple-darwin/release/bundle
