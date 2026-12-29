@@ -81,9 +81,13 @@ jobs:
       # Not in the repository because of its license, see README. The app works without it.
       - name: Fetch the font
         run: |
+          # Windows runners have no unzip
+          extract() {
+            if command -v unzip > /dev/null; then unzip -p "$1" "*/$2"; else 7z e -so -r "$1" "$2"; fi
+          }
           fetch() {
             curl -sSfL --retry 3 --max-time 60 -o "$RUNNER_TEMP/font.zip" https://api.fontshare.com/v2/fonts/download/sentient &&
-              unzip -p "$RUNNER_TEMP/font.zip" '*/WEB/fonts/Sentient-Variable.woff2' > "$RUNNER_TEMP/font.woff2" &&
+              extract "$RUNNER_TEMP/font.zip" Sentient-Variable.woff2 > "$RUNNER_TEMP/font.woff2" &&
               node -e '
                 const hash = require("crypto").createHash("sha256");
                 const found = hash.update(require("fs").readFileSync(process.argv[1])).digest("hex");
