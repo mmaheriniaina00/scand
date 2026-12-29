@@ -18,6 +18,9 @@ export interface Settings {
   createCbz: boolean;
   singleCbz: boolean;
   deleteImagesAfterCbz: boolean;
+  fitToReader: boolean;
+  readerWidth: number;
+  readerHeight: number;
   openFolderWhenDone: boolean;
 }
 

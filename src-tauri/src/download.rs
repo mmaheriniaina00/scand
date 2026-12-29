@@ -112,9 +112,10 @@ pub async fn run(
 
 async fn bundle(job: &Job, saved: Vec<String>) -> Result<(), String> {
     let (output, title) = (job.settings.output_dir.clone(), job.title.clone());
+    let screen = job.settings.reader_screen();
     let (chapters, page_counts) = (job.all_chapters.clone(), job.page_counts.clone());
     let image_dirs = tauri::async_runtime::spawn_blocking(move || {
-        files::update_bundle(&output, &title, &saved, &chapters, &page_counts)
+        files::update_bundle(&output, &title, &saved, &chapters, &page_counts, screen)
     })
     .await
     .map_err(|e| e.to_string())?
@@ -225,7 +226,8 @@ async fn save_chapter(
     if settings.create_cbz && !settings.single_cbz {
         let cbz = files::cbz_path(output, title, chapter);
         let (source, target) = (dir.clone(), cbz.clone());
-        tauri::async_runtime::spawn_blocking(move || files::create_cbz(&source, &target))
+        let screen = settings.reader_screen();
+        tauri::async_runtime::spawn_blocking(move || files::create_cbz(&source, &target, screen))
             .await
             .map_err(|e| e.to_string())?
             .map_err(|e| Failure {

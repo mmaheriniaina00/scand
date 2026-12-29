@@ -7,6 +7,7 @@
 //! <output>/One Piece/One Piece.cbz            all chapters in one file, when asked for
 //! ```
 
+use crate::reader::{self, Screen};
 use serde::Serialize;
 use std::{
     collections::{BTreeMap, HashMap},
@@ -139,8 +140,11 @@ fn scan_images(dir: &Path, expected: Option<&usize>) -> Option<OnDisk> {
     }
 }
 
-pub fn create_cbz(images_dir: &Path, target: &Path) -> io::Result<()> {
-    write_zip(target, |zip| add_images(zip, images_dir, str::to_string))
+/// `screen`: cut and scale the images for an e-reader.
+pub fn create_cbz(images_dir: &Path, target: &Path, screen: Option<Screen>) -> io::Result<()> {
+    write_zip(target, |zip| {
+        add_images(zip, images_dir, screen, str::to_string)
+    })
 }
 
 /// Writes next to the target then renames, so an interrupted run never leaves a truncated CBZ.
@@ -165,17 +169,36 @@ fn write_zip(
 fn add_images(
     zip: &mut ZipWriter<File>,
     dir: &Path,
+    screen: Option<Screen>,
     rename: impl Fn(&str) -> String,
 ) -> io::Result<()> {
     // Images are already compressed
     let options = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
-    for image in images_in(dir)? {
-        let name = image.file_name().unwrap_or_default().to_string_lossy();
-        zip.start_file(rename(&name), options)
+    let mut add = |name: &str, content: &mut dyn io::Read| {
+        zip.start_file(rename(name), options)
             .map_err(io::Error::other)?;
-        io::copy(&mut File::open(&image)?, zip)?;
+        io::copy(content, zip).map(|_| ())
+    };
+    let mut add_image = |image: &Path, pages: Option<Vec<Vec<u8>>>| {
+        let name = image.file_name().unwrap_or_default().to_string_lossy();
+        // An image that cannot be converted is better than a missing one
+        let Some(pages) = pages else {
+            return add(&name, &mut File::open(image)?);
+        };
+        let stem = image.file_stem().unwrap_or_default().to_string_lossy();
+        for (index, page) in pages.iter().enumerate() {
+            add(
+                &format!("{stem}-{:02}.jpg", index + 1),
+                &mut page.as_slice(),
+            )?;
+        }
+        Ok(())
+    };
+    let images = images_in(dir)?;
+    match screen {
+        Some(screen) => reader::fit_all(&images, screen, add_image),
+        None => images.iter().try_for_each(|image| add_image(image, None)),
     }
-    Ok(())
 }
 
 type Archive = ZipArchive<BufReader<File>>;
@@ -219,6 +242,7 @@ pub fn update_bundle(
     fresh: &[String],
     chapters: &[String],
     page_counts: &HashMap<String, usize>,
+    screen: Option<Screen>,
 ) -> io::Result<Vec<PathBuf>> {
     let target = bundle_path(output, title);
     let (mut old, bundled) = open_bundle(&target)?.unzip();
@@ -257,7 +281,9 @@ pub fn update_bundle(
                         zip.raw_copy_file(entry).map_err(io::Error::other)?;
                     }
                 }
-                Source::Images(dir) => add_images(zip, dir, |name| bundled_name(chapter, name))?,
+                Source::Images(dir) => {
+                    add_images(zip, dir, screen, |name| bundled_name(chapter, name))?;
+                }
                 Source::Cbz(path) => {
                     let mut cbz = open_zip(path)?;
                     for index in 0..cbz.len() {
@@ -314,11 +340,34 @@ mod tests {
             fs::write(dir.join(name), b"x").unwrap();
         }
         let cbz = cbz_path(tmp.path(), "A", "1");
-        create_cbz(&dir, &cbz).unwrap();
+        create_cbz(&dir, &cbz, None).unwrap();
         let zip = zip::ZipArchive::new(File::open(&cbz).unwrap()).unwrap();
         let names: Vec<_> = zip.file_names().map(|n| n.unwrap().into_owned()).collect();
         assert_eq!(names, ["001.webp", "002.jpg"]);
         assert!(!cbz.with_added_extension("part").exists());
+    }
+
+    #[test]
+    fn cbz_for_a_reader_holds_screen_sized_pages_and_unreadable_images() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("images");
+        fs::create_dir_all(&dir).unwrap();
+        let page = image::GrayImage::from_fn(200, 280, |x, y| image::Luma([(x ^ y) as u8]));
+        page.save(dir.join("001.png")).unwrap();
+        fs::write(dir.join("002.jpg"), b"x").unwrap();
+        let cbz = tmp.path().join("a.cbz");
+        let screen = Screen {
+            width: 100,
+            height: 140,
+        };
+        create_cbz(&dir, &cbz, Some(screen)).unwrap();
+        let mut zip = open_zip(&cbz).unwrap();
+        let names: Vec<_> = zip.file_names().map(|n| n.unwrap().into_owned()).collect();
+        assert_eq!(names, ["001-01.jpg", "002.jpg"]);
+        let mut bytes = Vec::new();
+        io::copy(&mut zip.by_index(0).unwrap(), &mut bytes).unwrap();
+        let page = image::load_from_memory(&bytes).unwrap();
+        assert_eq!((page.width(), page.height()), (100, 140));
     }
 
     fn entries(path: &Path) -> Vec<(String, String)> {
@@ -347,11 +396,11 @@ mod tests {
 
         // 2 has its own CBZ, 9 only images, 10 is fresh, 11 lacks a page
         let dir = images("2", "two");
-        create_cbz(&dir, &cbz_path(out, "A", "2")).unwrap();
+        create_cbz(&dir, &cbz_path(out, "A", "2"), None).unwrap();
         fs::remove_dir_all(dir).unwrap();
         let (nine, ten) = (images("9", "nine"), images("10", "ten"));
         images("11", "eleven");
-        let taken = update_bundle(out, "A", &["10".into()], &chapters, &counts).unwrap();
+        let taken = update_bundle(out, "A", &["10".into()], &chapters, &counts, None).unwrap();
         assert_eq!(taken, [nine.clone(), ten.clone()]);
         assert!(cbz_path(out, "A", "2").exists());
 
@@ -361,7 +410,7 @@ mod tests {
         images("9.5", "nine and a half");
         images("10", "ten again");
         let fresh = ["9.5".to_string(), "10".to_string()];
-        update_bundle(out, "A", &fresh, &chapters, &counts).unwrap();
+        update_bundle(out, "A", &fresh, &chapters, &counts, None).unwrap();
 
         let bundle = bundle_path(out, "A");
         let expected = [
@@ -391,7 +440,8 @@ mod tests {
         let bundle = bundle_path(tmp.path(), "A");
         fs::write(&bundle, b"not a zip").unwrap();
         let chapters = ["1".to_string()];
-        assert!(update_bundle(tmp.path(), "A", &chapters, &chapters, &HashMap::new()).is_err());
+        let counts = HashMap::new();
+        assert!(update_bundle(tmp.path(), "A", &chapters, &chapters, &counts, None).is_err());
         assert_eq!(fs::read(&bundle).unwrap(), b"not a zip");
     }
 

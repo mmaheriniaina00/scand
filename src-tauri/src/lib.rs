@@ -1,5 +1,6 @@
 mod download;
 mod files;
+mod reader;
 mod sites;
 mod store;
 
@@ -142,6 +143,10 @@ fn remove_book(app: State<'_, App>, url: String) -> Result<(), String> {
 fn save_settings(app: State<'_, App>, settings: Settings) -> Result<(), String> {
     if !settings.output_dir.is_absolute() {
         return Err("Choisis un dossier de téléchargement.".into());
+    }
+    let sides = [settings.reader_width, settings.reader_height];
+    if !sides.iter().all(|side| (300..=5000).contains(side)) {
+        return Err("Choisis une taille d'écran entre 300 et 5000 pixels.".into());
     }
     let mut store = lock(&app.store);
     store.data.settings = settings;

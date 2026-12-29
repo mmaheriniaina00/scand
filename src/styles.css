@@ -30,7 +30,8 @@ ul {
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
   color: inherit;
 }
@@ -83,7 +84,8 @@ button:disabled {
   cursor: default;
 }
 
-input:not([type="checkbox"]) {
+input:not([type="checkbox"]),
+select {
   width: 100%;
   min-height: 36px;
   padding: 6px 10px;
@@ -402,6 +404,17 @@ main {
 .settings input[type="checkbox"] {
   width: 18px;
   height: 18px;
+}
+
+.settings .reader {
+  display: grid;
+  gap: 6px;
+  margin-left: 28px;
+}
+
+.settings .reader p {
+  margin: 0;
+  color: var(--ink-soft);
 }
 
 .settings .folder {

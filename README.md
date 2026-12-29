@@ -27,6 +27,7 @@ cargo test -- --ignored   # against the real sites, to spot changes on their sid
 - `src-tauri/src/sites.rs`: reads the URLs and pages of each site
 - `src-tauri/src/download.rs`: download, resume, cancel
 - `src-tauri/src/files.rs`: file names and CBZ (`One Piece/One Piece c0012.cbz`, or `One Piece/One Piece.cbz` when all chapters are packed together)
+- `src-tauri/src/reader.rs`: cuts, scales and centres pages for an e-reader (optional)
 - `src-tauri/src/store.rs`: settings and library (`~/.config/app.scand.desktop/library.json`)
 - `src/`: React interface
 
