@@ -57,5 +57,5 @@ Adding a site means a `Site` variant, plus branches in `parse_url`, `fetch_book`
 
 ## Conventions
 
-- UI text and user-facing errors are in French, including Rust `Err` strings, which the UI shows as is. Code and comments are in English.
+- UI text and user-facing errors are in French, including Rust `Err` strings, which the UI shows as is. Code, comments, commit messages and the README are in English.
 - Styling is plain CSS in `src/styles.css`. Yellow (`--now`) is reserved for downloads in progress, solid ink for downloaded chapters.

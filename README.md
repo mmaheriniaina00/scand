@@ -1,35 +1,35 @@
 # scand
 
-Application Linux pour télécharger des chapitres de scans et les ranger en CBZ.
-Écrite en Rust, Tauri 2 et React.
+A Linux app to download manga chapters and pack them as CBZ.
+Written in Rust, Tauri 2 and React. The interface is in French.
 
-Sites pris en charge : anime-sama, scan-vf.net, lelscan.net (anciennement lelscans.net).
+Supported sites: anime-sama, scan-vf.net, lelscan.net (formerly lelscans.net).
 
-## Développer
+## Development
 
-Prérequis : Rust, Node, pnpm et les [dépendances système de Tauri](https://tauri.app/start/prerequisites/#linux).
+Requirements: Rust, Node, pnpm and the [Tauri system dependencies](https://tauri.app/start/prerequisites/#linux).
 
 ```sh
 pnpm install
-pnpm tauri dev      # lancer l'application
-pnpm tauri build    # créer les paquets
+pnpm tauri dev      # run the app
+pnpm tauri build    # build the packages
 ```
 
-Tests, depuis `src-tauri/` :
+Tests, from `src-tauri/`:
 
 ```sh
-cargo test                # sans réseau
-cargo test -- --ignored   # contre les vrais sites, pour repérer un changement de leur part
+cargo test                # offline
+cargo test -- --ignored   # against the real sites, to spot changes on their side
 ```
 
-## Organisation
+## Layout
 
-- `src-tauri/src/sites.rs` : lecture des URLs et des pages de chaque site
-- `src-tauri/src/download.rs` : téléchargement, reprise, annulation
-- `src-tauri/src/files.rs` : noms de fichiers et CBZ (`One Piece/One Piece c0012.cbz`)
-- `src-tauri/src/store.rs` : réglages et bibliothèque (`~/.config/app.scand.desktop/library.json`)
-- `src/` : interface React
+- `src-tauri/src/sites.rs`: reads the URLs and pages of each site
+- `src-tauri/src/download.rs`: download, resume, cancel
+- `src-tauri/src/files.rs`: file names and CBZ (`One Piece/One Piece c0012.cbz`, or `One Piece/One Piece.cbz` when all chapters are packed together)
+- `src-tauri/src/store.rs`: settings and library (`~/.config/app.scand.desktop/library.json`)
+- `src/`: React interface
 
-## Licence
+## License
 
 [MIT](LICENSE)
