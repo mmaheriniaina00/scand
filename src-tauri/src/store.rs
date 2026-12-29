@@ -1,6 +1,6 @@
 //! Settings and library, saved as one JSON file in the user's config folder.
 
-use crate::{reader::Screen, sites::Site};
+use crate::{reader::Reader, sites::Site};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::HashMap,
@@ -16,20 +16,9 @@ pub struct Settings {
     /// One CBZ for the whole book instead of one per chapter.
     pub single_cbz: bool,
     pub delete_images_after_cbz: bool,
-    /// Cut and scale pages for an e-reader when creating a CBZ.
-    pub fit_to_reader: bool,
-    pub reader_width: u32,
-    pub reader_height: u32,
+    /// Pages are cut and scaled for this device.
+    pub reader: Reader,
     pub open_folder_when_done: bool,
-}
-
-impl Settings {
-    pub fn reader_screen(&self) -> Option<Screen> {
-        self.fit_to_reader.then_some(Screen {
-            width: self.reader_width,
-            height: self.reader_height,
-        })
-    }
 }
 
 impl Default for Settings {
@@ -39,9 +28,7 @@ impl Default for Settings {
             create_cbz: true,
             single_cbz: false,
             delete_images_after_cbz: true,
-            fit_to_reader: false,
-            reader_width: 1072,
-            reader_height: 1448,
+            reader: Reader::default(),
             open_folder_when_done: true,
         }
     }

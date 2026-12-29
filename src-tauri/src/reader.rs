@@ -9,6 +9,7 @@ use image::{
     DynamicImage, GenericImage, GrayImage, ImageReader, Limits, Rgb, RgbImage, Rgba, RgbaImage,
     codecs::jpeg::JpegEncoder, imageops,
 };
+use serde::{Deserialize, Serialize};
 use std::{
     fs::File,
     io::BufReader,
@@ -34,6 +35,44 @@ const MAX_DECODED_BYTES: u64 = 1 << 30;
 pub struct Screen {
     pub width: u32,
     pub height: u32,
+}
+
+/// Devices with the same screen share an entry. Names are in `src/api.ts`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Reader {
+    KoboNia,
+    #[default]
+    KoboClara,
+    KoboLibra,
+    KoboElipsa,
+    KoboSage,
+    Kindle,
+    KindlePaperwhite11,
+    KindlePaperwhite12,
+    KindleScribe,
+}
+
+impl Reader {
+    pub fn screen(self) -> Screen {
+        let (width, height) = match self {
+            Self::KoboNia => (758, 1024),
+            Self::KoboClara | Self::Kindle => (1072, 1448),
+            Self::KoboLibra | Self::KindlePaperwhite12 => (1264, 1680),
+            Self::KoboElipsa => (1404, 1872),
+            Self::KoboSage => (1440, 1920),
+            Self::KindlePaperwhite11 => (1236, 1648),
+            Self::KindleScribe => (1860, 2480),
+        };
+        Screen { width, height }
+    }
+
+    pub fn needs_pdf(self) -> bool {
+        matches!(
+            self,
+            Self::Kindle | Self::KindlePaperwhite11 | Self::KindlePaperwhite12 | Self::KindleScribe
+        )
+    }
 }
 
 /// JPEG pages made from each image, in order, or `None` for an image that cannot be read.
@@ -457,6 +496,26 @@ mod tests {
             strip.copy_from(&part, 0, 280 * page).unwrap();
         }
         strip
+    }
+
+    #[test]
+    fn device_ids_match_the_interface() {
+        let api = include_str!("../../src/api.ts");
+        for reader in [
+            Reader::KoboNia,
+            Reader::KoboClara,
+            Reader::KoboLibra,
+            Reader::KoboElipsa,
+            Reader::KoboSage,
+            Reader::Kindle,
+            Reader::KindlePaperwhite11,
+            Reader::KindlePaperwhite12,
+            Reader::KindleScribe,
+        ] {
+            let id = serde_json::to_string(&reader).unwrap();
+            assert!(api.contains(&format!("[{id}, ")), "{id}");
+            assert_eq!(reader.needs_pdf(), id.contains("kindle"));
+        }
     }
 
     #[test]

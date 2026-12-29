@@ -112,16 +112,16 @@ pub async fn run(
 
 async fn bundle(job: &Job, saved: Vec<String>) -> Result<(), String> {
     let (output, title) = (job.settings.output_dir.clone(), job.title.clone());
-    let screen = job.settings.reader_screen();
+    let reader = job.settings.reader;
     let (chapters, page_counts) = (job.all_chapters.clone(), job.page_counts.clone());
     let image_dirs = tauri::async_runtime::spawn_blocking(move || {
-        files::update_bundle(&output, &title, &saved, &chapters, &page_counts, screen)
+        files::update_bundle(&output, &title, &saved, &chapters, &page_counts, reader)
     })
     .await
     .map_err(|e| e.to_string())?
     .map_err(|e| {
         format!(
-            "Images enregistrées, mais création de {} impossible : {e}",
+            "Images enregistrées, mais échec de la création de {} : {e}",
             files::bundle_path(&job.settings.output_dir, &job.title).display()
         )
     })?;
@@ -226,13 +226,13 @@ async fn save_chapter(
     if settings.create_cbz && !settings.single_cbz {
         let cbz = files::cbz_path(output, title, chapter);
         let (source, target) = (dir.clone(), cbz.clone());
-        let screen = settings.reader_screen();
-        tauri::async_runtime::spawn_blocking(move || files::create_cbz(&source, &target, screen))
+        let reader = settings.reader;
+        tauri::async_runtime::spawn_blocking(move || files::create_cbz(&source, &target, reader))
             .await
             .map_err(|e| e.to_string())?
             .map_err(|e| Failure {
                 message: format!(
-                    "Images enregistrées, mais création de {} impossible : {e}",
+                    "Images enregistrées, mais échec de la création de {} : {e}",
                     cbz.display()
                 ),
                 partial: true,

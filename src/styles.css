@@ -409,7 +409,6 @@ main {
 .settings .reader {
   display: grid;
   gap: 6px;
-  margin-left: 28px;
 }
 
 .settings .reader p {

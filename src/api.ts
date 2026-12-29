@@ -3,6 +3,16 @@ import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 
 export type Site = "anime-sama" | "scan-vf" | "lel-scan";
+export type Reader =
+  | "kobo-nia"
+  | "kobo-clara"
+  | "kobo-libra"
+  | "kobo-elipsa"
+  | "kobo-sage"
+  | "kindle"
+  | "kindle-paperwhite11"
+  | "kindle-paperwhite12"
+  | "kindle-scribe";
 export type OnDisk = "partial" | "done";
 
 export interface Book {
@@ -18,9 +28,7 @@ export interface Settings {
   createCbz: boolean;
   singleCbz: boolean;
   deleteImagesAfterCbz: boolean;
-  fitToReader: boolean;
-  readerWidth: number;
-  readerHeight: number;
+  reader: Reader;
   openFolderWhenDone: boolean;
 }
 
@@ -36,6 +44,22 @@ export const siteNames: Record<Site, string> = {
   "anime-sama": "anime-sama",
   "scan-vf": "scan-vf.net",
   "lel-scan": "lelscan.net",
+};
+
+export const readerNames: Record<"Kobo" | "Kindle", [Reader, string][]> = {
+  Kobo: [
+    ["kobo-nia", "Kobo Nia"],
+    ["kobo-clara", "Kobo Clara"],
+    ["kobo-libra", "Kobo Libra"],
+    ["kobo-elipsa", "Kobo Elipsa"],
+    ["kobo-sage", "Kobo Sage, Forma"],
+  ],
+  Kindle: [
+    ["kindle", "Kindle (2022, 2024), Paperwhite 3 et 4"],
+    ["kindle-paperwhite11", "Kindle Paperwhite (2021)"],
+    ["kindle-paperwhite12", "Kindle Paperwhite (2024), Colorsoft, Oasis"],
+    ["kindle-scribe", "Kindle Scribe"],
+  ],
 };
 
 export const loadLibrary = () => invoke<{ settings: Settings; books: Book[] }>("load_library");
