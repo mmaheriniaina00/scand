@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-scand is a Linux desktop app (Rust, Tauri 2, React) that downloads manga chapters, packs them as CBZ and lets the user read them.
+scand is a desktop app (Rust, Tauri 2, React), made on Linux and also built for Windows and macOS, that downloads manga chapters, packs them as CBZ and lets the user read them.
 
 ## Commands
 
@@ -13,7 +13,7 @@ pnpm install
 pnpm tauri dev                        # run the app
 pnpm build                            # type-check and build the frontend only
 pnpm tauri build --debug --no-bundle  # standalone debug binary, quick
-pnpm tauri build                      # release packages (deb, rpm, AppImage)
+pnpm tauri build                      # release packages of the current system
 ```
 
 From `src-tauri/`:
@@ -25,6 +25,8 @@ cargo test -- --ignored                           # tests against the real sites
 cargo clippy --all-targets
 cargo fmt
 ```
+
+`.github/workflows/build.yml` tests and builds on Linux, Windows and macOS: by hand (`gh workflow run build.yml`) for artifacts, or on a `v*` tag, equal to the version in `tauri.conf.json`, for a draft release. Nothing is signed with a paid certificate.
 
 There is no frontend linter or test suite. Run the `--ignored` tests after touching `sites/`, and first when a user reports that a site stopped working.
 
@@ -60,6 +62,7 @@ How it works:
 - **Bundle** (`singleCbz` setting): `files::update_bundle` runs once at the end of a job, even a cancelled one, and rewrites `<title>.cbz` from its old entries, the new chapters and any other complete chapter on disk. Chapters are recognised in it by entry name.
 - **E-reader pages** (`reader` setting, `reader.rs`): always on, applied only while writing a CBZ, so image folders, resume and `page_counts` never see it. Strips are cut at page joints when most images of the chapter are a whole number of pages high (checked on the pixels), else in blank rows. An unreadable image goes in unchanged. Chapters already in a CBZ are copied as they are. For a Kindle, `pdf.rs` also writes a PDF from the finished CBZ; status still comes from the CBZ alone. A new device goes in `Reader` and in `readerNames` (`src/api/labels.ts`).
 - **Finding a manga**: the search page calls `search` once per site, so results show as each site answers, and `src/utils/search.ts` groups them by title. A result or a pasted link then goes through `list_versions`: on anime-sama one manga can have several scans (colour, black and white) and the user picks one. `add_book` only takes the URL of a scan.
+- **Our schemes on Windows**: `convertFileSrc` gives `http://cover.localhost/…` there instead of `cover://localhost/…`, so the CSP lists both forms of each scheme.
 - **Covers**: `<img>` asks for `cover://localhost/<book URL>?width=<pixels>` and gets an image of that exact size, because WebKit shrinks images badly. `sites::Cover` works out the image from the slug, so nothing is stored in the library, and `covers.rs` keeps the originals in `~/.cache/app.scand.desktop/covers`.
 - **Reading**: `ReadingView` takes the place of the whole app and shows one page at a time. `open_chapter` finds the pages in the CBZ, the bundle or the image folder, and returns their number; `<img>` then asks for `page://localhost/<book URL>?chapter=…&page=…&width=…&height=…`, scaled by `pages.rs` for the same reason as covers. Only complete chapters can be read. A chapter with glued pages (`reader::is_strip`), such as those of older CBZ files, is first cut into `~/.cache/app.scand.desktop/reading`, where the last few are kept. The place in each book is saved in the library at every page. `Reader` is the user's device, `Reading` a place in a book.
 - **Book identity** is the canonical book URL produced by `sites::parse_url`. `add_book` on a known URL refreshes its chapters but keeps the title, because the title names the folders.
@@ -88,7 +91,7 @@ Adding a site means a file with `target`, `search`, `fetch_cover`, `fetch_book` 
 - Carbon components are used as they come: do not restyle their shape, padding, icon position or colours. Where Carbon has a component (tag, tile, list, notification), use it rather than a custom one. Only the chapter cells and the covers are ours, square like the rest.
 - There is no top bar: search, library and settings are in the sidebar.
 - Startup shows no white: `lib.rs` sets the window background, then `index.html` shows `public/loading.svg` until the library is loaded (`useSplash`). Both backgrounds are copied by hand from `_palette.scss`: change them together.
-- The logo is `src-tauri/icons/icon.svg`. After a change, run `pnpm tauri icon src-tauri/icons/icon.svg -o <temporary folder>` and copy back only the PNG files listed in `tauri.conf.json`.
+- The logo is `src-tauri/icons/icon.svg`. After a change, run `pnpm tauri icon src-tauri/icons/icon.svg -o <temporary folder>` and copy back only the files listed in `tauri.conf.json`.
 - Colours come from the "Chalk" palette in `src/styles/_palette.scss`, mapped to Carbon's tokens in `_theme.scss`; light or dark follows the system unless the header button overrides it (`useColorMode`, kept in `localStorage` as it only concerns the display). Elsewhere, use only `--cds-*` and `--app-*` variables.
 - Icons come from `@phosphor-icons/react`. Those inside Carbon components (dialog cross, select arrow) stay Carbon's.
 - The font is Sentient, in `public/fonts/`, ignored by git: its license forbids putting it in a public repository. Never commit it. IBM Plex Sans is the fallback.
