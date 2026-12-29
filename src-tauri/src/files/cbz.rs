@@ -3,7 +3,7 @@
 use super::scan::images_in;
 use crate::{
     pdf,
-    reader::{self, Reader},
+    reader::{self, Reader, Screen},
 };
 use std::{
     fs::{self, File},
@@ -17,7 +17,7 @@ pub(super) type Archive = ZipArchive<BufReader<File>>;
 /// Pages are cut and scaled for `reader`, with a PDF next to the CBZ if it needs one.
 pub fn create_cbz(images_dir: &Path, target: &Path, reader: Reader) -> io::Result<()> {
     write_zip(target, |zip| {
-        add_images(zip, images_dir, reader, str::to_string)
+        add_images(zip, images_dir, reader.screen(), str::to_string)
     })?;
     add_pdf(target, reader)
 }
@@ -74,7 +74,7 @@ pub(super) fn write_zip(
 pub(super) fn add_images(
     zip: &mut ZipWriter<File>,
     dir: &Path,
-    reader: Reader,
+    screen: Screen,
     rename: impl Fn(&str) -> String,
 ) -> io::Result<()> {
     // Images are already compressed
@@ -99,7 +99,7 @@ pub(super) fn add_images(
         }
         Ok(())
     };
-    reader::fit_all(&images_in(dir)?, reader.screen(), add_image)
+    reader::fit_all(&images_in(dir)?, screen, add_image)
 }
 
 pub(super) fn open_zip(path: &Path) -> io::Result<Archive> {

@@ -4,6 +4,7 @@
 //! shown at, because WebKit skips pixels when it shrinks an image a lot.
 
 use crate::{
+    scheme::respond,
     sites::{Cover, Result},
     state::App,
 };
@@ -13,7 +14,7 @@ use percent_encoding::percent_decode_str;
 use std::{io::Cursor, path::Path};
 use tauri::{
     AppHandle, Manager,
-    http::{Request, Response, StatusCode, header::CONTENT_TYPE},
+    http::{Request, Response},
 };
 use tokio::fs;
 
@@ -31,15 +32,7 @@ pub async fn serve(handle: AppHandle, request: Request<Vec<u8>>) -> Response<Vec
         .and_then(|query| query.strip_prefix("width=")?.parse().ok())
         .unwrap_or(MAX_WIDTH);
     // Without a cover, the UI shows the initial of the title
-    let (status, kind, body) = match load(&handle, &url, width).await {
-        Ok(cover) => (StatusCode::OK, "image/png", cover),
-        Err(error) => (StatusCode::NOT_FOUND, "text/plain", error.into_bytes()),
-    };
-    Response::builder()
-        .status(status)
-        .header(CONTENT_TYPE, kind)
-        .body(body)
-        .expect("constant headers")
+    respond("image/png", load(&handle, &url, width).await)
 }
 
 /// The cover as a PNG.

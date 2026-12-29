@@ -10,10 +10,12 @@
 
 mod bundle;
 mod cbz;
+mod pages;
 mod paths;
 mod scan;
 
 pub use bundle::update_bundle;
 pub use cbz::create_cbz;
+pub use pages::{Pages, open_chapter};
 pub use paths::{book_dir, bundle_path, cbz_path, chapter_dir, image_name, safe_name};
 pub use scan::{OnDisk, scan_book};

@@ -87,7 +87,9 @@ pub fn update_bundle(
                     }
                 }
                 Source::Images(dir) => {
-                    add_images(zip, dir, reader, |name| bundled_name(chapter, name))?;
+                    add_images(zip, dir, reader.screen(), |name| {
+                        bundled_name(chapter, name)
+                    })?;
                 }
                 Source::Cbz(path) => {
                     let mut cbz = open_zip(path)?;

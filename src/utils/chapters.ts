@@ -1,4 +1,4 @@
-import type { Book } from "../api";
+import type { Book, Reading } from "../api";
 
 const chapterNumber = (chapter: string) => Number.parseFloat(chapter);
 
@@ -58,6 +58,18 @@ export const countDone = (book: Book) => book.chapters.filter((chapter) => isDon
 
 /** Position of the first chapter after the last downloaded one, 0 when there is none. */
 export const resumeIndex = (book: Book) => book.chapters.findLastIndex((chapter) => isDone(book, chapter)) + 1;
+
+/**
+ * Where to start reading: the chapter selected, when there is only one, else where the user
+ * stopped, else the first downloaded chapter.
+ */
+export function readingStart(book: Book, selected: ReadonlySet<string>): Reading | null {
+  const [only] = selected;
+  if (selected.size === 1 && isDone(book, only!)) return { chapter: only!, page: 1 };
+  if (book.reading && isDone(book, book.reading.chapter)) return book.reading;
+  const first = book.chapters.find((chapter) => isDone(book, chapter));
+  return first === undefined ? null : { chapter: first, page: 1 };
+}
 
 export interface QuickPick {
   label: string;

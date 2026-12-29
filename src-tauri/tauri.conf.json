@@ -14,7 +14,7 @@
       { "title": "scand", "width": 1120, "height": 740, "minWidth": 760, "minHeight": 520 }
     ],
     "security": {
-      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: cover:; connect-src ipc: http://ipc.localhost"
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: cover: page:; connect-src ipc: http://ipc.localhost"
     }
   },
   "bundle": {

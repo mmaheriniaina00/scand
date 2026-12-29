@@ -3,7 +3,7 @@
 A Linux app to download manga chapters and pack them as CBZ.
 Written in Rust, Tauri 2 and React. The interface is in French.
 
-Search a manga by title on every site at once, or paste a link to it.
+Search a manga by title on every site at once, or paste a link to it. Downloaded chapters can be read in the app, one page at a time, from right to left or left to right.
 
 Supported sites: anime-sama, scan-vf.net, lelscan.net (formerly lelscans.net).
 
@@ -33,6 +33,7 @@ The interface uses [Sentient](https://www.fontshare.com/fonts/sentient). Its lic
 - `src-tauri/src/commands/`: what the interface can call
 - `src-tauri/src/sites/`: searches each site, reads its URLs and pages
 - `src-tauri/src/covers.rs`: covers shown in the interface, kept in `~/.cache/app.scand.desktop/covers`
+- `src-tauri/src/pages.rs`: pages shown while reading. Glued pages are cut first, and kept in `~/.cache/app.scand.desktop/reading`
 - `src-tauri/src/download/`: download, resume, cancel
 - `src-tauri/src/files/`: file names and CBZ (`One Piece/One Piece c0012.cbz`, or `One Piece/One Piece.cbz` when all chapters are packed together)
 - `src-tauri/src/reader.rs`: cuts, scales and centres pages for the chosen Kobo or Kindle

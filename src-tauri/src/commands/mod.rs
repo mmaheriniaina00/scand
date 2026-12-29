@@ -2,6 +2,7 @@
 
 pub mod download;
 pub mod library;
+pub mod reading;
 pub mod search;
 pub mod settings;
 

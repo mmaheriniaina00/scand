@@ -12,7 +12,7 @@ use image::{
 use serde::{Deserialize, Serialize};
 use std::{
     fs::File,
-    io::BufReader,
+    io::{BufRead, BufReader, Seek},
     ops::Range,
     path::{Path, PathBuf},
     thread,
@@ -25,6 +25,8 @@ const MARGIN: u32 = 16;
 const MAX_ZOOM: f64 = 1.35;
 /// Height over width of a manga page.
 const PAGE_RATIOS: Range<f64> = 1.3..1.6;
+/// Higher than this, an image holds more than one page.
+const STRIP_RATIO: f64 = 2.0;
 /// Strips decoded to check that a page height read from the image sizes is real.
 const SAMPLES: usize = 12;
 /// Decoded strips take hundreds of megabytes: this also bounds memory.
@@ -92,6 +94,15 @@ pub fn fit_all(
         }
     }
     Ok(())
+}
+
+/// Whether an image is several pages glued one under the other. One that cannot be read is not.
+pub fn is_strip(image: impl BufRead + Seek) -> bool {
+    ImageReader::new(image)
+        .with_guessed_format()
+        .ok()
+        .and_then(|reader| reader.into_dimensions().ok())
+        .is_some_and(|(width, height)| f64::from(height) > STRIP_RATIO * f64::from(width))
 }
 
 /// A decoder that panics counts as an unreadable image.

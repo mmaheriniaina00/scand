@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-scand is a Linux desktop app (Rust, Tauri 2, React) that downloads manga chapters and packs them as CBZ.
+scand is a Linux desktop app (Rust, Tauri 2, React) that downloads manga chapters, packs them as CBZ and lets the user read them.
 
 ## Commands
 
@@ -35,12 +35,13 @@ The Rust side owns all state, network and disk access. React only calls commands
 Rust modules (`src-tauri/src/`):
 
 - `commands/`: what the UI can call, one file per theme. Thin: they lock the state and call the modules below.
-- `state.rs`: `App`, the state shared by the commands (HTTP client, store, running download).
+- `state.rs`: `App`, the state shared by the commands (HTTP client, store, running download, chapters open for reading).
 - `store.rs`: settings and library, and the rules to add or remove a book.
 - `sites/`: one file per website, plus what they share (`chapters.rs`, `html.rs`, `http.rs`).
 - `covers.rs`: covers for the UI, through the `cover://` scheme.
+- `pages.rs`: pages of the chapter being read, through the `page://` scheme.
 - `download/`: the job (`mod.rs`), a chapter, an image.
-- `files/`: names on disk (`paths.rs`), what is already there (`scan.rs`), CBZ and bundle writing.
+- `files/`: names on disk (`paths.rs`), what is already there (`scan.rs`), CBZ and bundle writing, pages of a chapter to read (`pages.rs`).
 - `reader.rs` and `pdf.rs`: page fitting and PDF output.
 
 Frontend (`src/`): `App.tsx` only wires things together.
@@ -53,13 +54,14 @@ Frontend (`src/`): `App.tsx` only wires things together.
 
 How it works:
 
-- **IPC contract**: commands are in `src-tauri/src/commands/` and registered in `lib.rs`, and `src/api/` mirrors them by hand. Change both together: command names and arguments, `BookView`, `Settings`, `Reader`, `Hit`, `Version`, and `download::Event`.
+- **IPC contract**: commands are in `src-tauri/src/commands/` and registered in `lib.rs`, and `src/api/` mirrors them by hand. Change both together: command names and arguments, `BookView`, `Reading`, `Settings`, `Reader`, `Hit`, `Version`, and `download::Event`.
 - **Download flow**: `start_download` spawns `download::run`, which handles chapters one by one with a few images in parallel, and sends `download` events. `advance()` in `src/utils/job.ts` folds them into the per-chapter `live` state. Only one job runs at a time, guarded by `App::begin_download`. Cancelling drops the chapter's future; finished images stay on disk and are reused by the next run.
 - **Chapter status comes from disk**: `files::scan_book` derives done/partial from the CBZ (per chapter or bundle) and images found, compared with the `page_counts` saved in the library. Nothing stores a "downloaded" flag. In the UI, `live` state overrides `onDisk`.
 - **Bundle** (`singleCbz` setting): `files::update_bundle` runs once at the end of a job, even a cancelled one, and rewrites `<title>.cbz` from its old entries, the new chapters and any other complete chapter on disk. Chapters are recognised in it by entry name.
 - **E-reader pages** (`reader` setting, `reader.rs`): always on, applied only while writing a CBZ, so image folders, resume and `page_counts` never see it. Strips are cut at page joints when most images of the chapter are a whole number of pages high (checked on the pixels), else in blank rows. An unreadable image goes in unchanged. Chapters already in a CBZ are copied as they are. For a Kindle, `pdf.rs` also writes a PDF from the finished CBZ; status still comes from the CBZ alone. A new device goes in `Reader` and in `readerNames` (`src/api/labels.ts`).
 - **Finding a manga**: the search page calls `search` once per site, so results show as each site answers, and `src/utils/search.ts` groups them by title. A result or a pasted link then goes through `list_versions`: on anime-sama one manga can have several scans (colour, black and white) and the user picks one. `add_book` only takes the URL of a scan.
 - **Covers**: `<img>` asks for `cover://localhost/<book URL>?width=<pixels>` and gets an image of that exact size, because WebKit shrinks images badly. `sites::Cover` works out the image from the slug, so nothing is stored in the library, and `covers.rs` keeps the originals in `~/.cache/app.scand.desktop/covers`.
+- **Reading**: `ReadingView` takes the place of the whole app and shows one page at a time. `open_chapter` finds the pages in the CBZ, the bundle or the image folder, and returns their number; `<img>` then asks for `page://localhost/<book URL>?chapter=…&page=…&width=…&height=…`, scaled by `pages.rs` for the same reason as covers. Only complete chapters can be read. A chapter with glued pages (`reader::is_strip`), such as those of older CBZ files, is first cut into `~/.cache/app.scand.desktop/reading`, where the last few are kept. The place in each book is saved in the library at every page. `Reader` is the user's device, `Reading` a place in a book.
 - **Book identity** is the canonical book URL produced by `sites::parse_url`. `add_book` on a known URL refreshes its chapters but keeps the title, because the title names the folders.
 - **Persistence**: settings and books live in `~/.config/app.scand.desktop/library.json`.
 

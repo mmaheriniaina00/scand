@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { InlineNotification } from "@carbon/react";
 import * as api from "./api";
+import type { Book, Reading } from "./api";
 import { BookPanel } from "./components/BookPanel";
 import { JobPanel } from "./components/JobPanel";
+import { ReadingView } from "./components/ReadingView";
 import { SearchPage } from "./components/SearchPage";
 import { SettingsModal } from "./components/SettingsModal";
 import { Sidebar } from "./components/Sidebar";
@@ -18,12 +20,14 @@ const SEARCH = "search";
 
 export function App() {
   const { run, fail, error, clearError } = useTask();
-  const { books, settings, reload, add, remove, markDone } = useLibrary();
+  const { books, settings, reload, add, remove, markDone, saveReading } = useLibrary();
   const { selectionOf, select, clear } = useSelections();
   const search = useSearch();
   /** `SEARCH` or the URL of a book. Without one, the first book is shown. */
   const [page, setPage] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  /** Where the book on screen was opened for reading. */
+  const [reading, setReading] = useState<Reading | null>(null);
 
   const refresh = useCallback(() => void reload().catch(fail), [reload, fail]);
   const download = useDownload({ onChapterDone: markDone, onFinished: refresh });
@@ -32,7 +36,13 @@ export function App() {
   useEffect(refresh, [refresh]);
   useSplash(!settings && !error);
 
+  const onRead = useCallback(
+    (url: string, at: Reading) => void saveReading(url, at).catch(fail),
+    [saveReading, fail],
+  );
+
   useEffect(() => {
+    if (reading) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (!e.ctrlKey || e.key.toLowerCase() !== "k") return;
       e.preventDefault();
@@ -41,7 +51,7 @@ export function App() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [reading]);
 
   const book = page === SEARCH ? undefined : (books.find((b) => b.url === page) ?? books[0]);
 
@@ -50,6 +60,28 @@ export function App() {
     setPage(added.url);
     if (chapter) select(added.url, new Set([chapter]));
   };
+
+  const startDownload = (book: Book, chapters: string[]) =>
+    run(async () => {
+      await download.start(book, chapters);
+      clear(book.url);
+    });
+
+  if (book && reading) {
+    return (
+      <ReadingView
+        book={book}
+        start={reading}
+        downloading={download.running}
+        onRead={onRead}
+        onDownload={(chapter) => {
+          setReading(null);
+          startDownload(book, [chapter]);
+        }}
+        onClose={() => setReading(null)}
+      />
+    );
+  }
 
   return (
     <div className="app">
@@ -85,12 +117,8 @@ export function App() {
             selected={selectionOf(book.url)}
             running={download.running}
             onSelect={(chapters) => select(book.url, chapters)}
-            onDownload={(chapters) =>
-              run(async () => {
-                await download.start(book, chapters);
-                clear(book.url);
-              })
-            }
+            onRead={setReading}
+            onDownload={(chapters) => startDownload(book, chapters)}
             onRefresh={() => run(() => addBook(book.url))}
             onOpenFolder={() => run(() => api.openBookFolder(book.url))}
             onRemove={() => run(() => remove(book.url))}

@@ -19,6 +19,14 @@ export interface Book {
   title: string;
   chapters: string[];
   onDisk: Record<string, OnDisk>;
+  /** Where the user stopped reading. */
+  reading: Reading | null;
+}
+
+export interface Reading {
+  chapter: string;
+  /** Starts at 1. */
+  page: number;
 }
 
 export interface Settings {

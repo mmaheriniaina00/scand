@@ -1,7 +1,10 @@
 //! What the commands share while the app runs.
 
-use crate::store::Store;
-use std::sync::{Mutex, MutexGuard};
+use crate::{files::Pages, store::Store};
+use std::{
+    collections::HashMap,
+    sync::{Arc, Mutex, MutexGuard},
+};
 use tokio_util::sync::CancellationToken;
 
 pub struct App {
@@ -9,6 +12,8 @@ pub struct App {
     store: Mutex<Store>,
     /// Set while a download is running.
     running: Mutex<Option<CancellationToken>>,
+    /// Chapters opened for reading, by book URL and chapter.
+    opened: Mutex<HashMap<(String, String), Arc<Pages>>>,
 }
 
 impl App {
@@ -17,6 +22,7 @@ impl App {
             client,
             store: Mutex::new(store),
             running: Mutex::new(None),
+            opened: Mutex::default(),
         }
     }
 
@@ -41,6 +47,16 @@ impl App {
         if let Some(cancel) = lock(&self.running).as_ref() {
             cancel.cancel();
         }
+    }
+
+    pub fn keep_open(&self, book_url: String, chapter: String, pages: Pages) {
+        lock(&self.opened).insert((book_url, chapter), Arc::new(pages));
+    }
+
+    pub fn opened_chapter(&self, book_url: &str, chapter: &str) -> Option<Arc<Pages>> {
+        lock(&self.opened)
+            .get(&(book_url.into(), chapter.into()))
+            .cloned()
     }
 }
 

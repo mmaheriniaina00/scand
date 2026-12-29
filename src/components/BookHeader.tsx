@@ -1,21 +1,24 @@
 import { Button } from "@carbon/react";
-import { ArrowsClockwiseIcon, FolderOpenIcon, TrashIcon } from "@phosphor-icons/react";
-import { type Book, siteNames } from "../api";
+import { ArrowsClockwiseIcon, BookOpenIcon, FolderOpenIcon, TrashIcon } from "@phosphor-icons/react";
+import { type Book, type Reading, siteNames } from "../api";
 import { useTask } from "../hooks/useTask";
-import { countDone } from "../utils/chapters";
+import { countDone, readingStart } from "../utils/chapters";
 import { plural } from "../utils/text";
 import { Cover } from "./Cover";
 
 interface Props {
   book: Book;
+  selected: ReadonlySet<string>;
   running: boolean;
+  onRead: (start: Reading) => void;
   onRefresh: () => Promise<unknown>;
   onOpenFolder: () => void;
   onRemove: () => void;
 }
 
-export function BookHeader({ book, running, onRefresh, onOpenFolder, onRemove }: Props) {
+export function BookHeader({ book, selected, running, onRead, onRefresh, onOpenFolder, onRemove }: Props) {
   const refresh = useTask();
+  const start = readingStart(book, selected);
 
   return (
     <header className="book-header">
@@ -26,6 +29,16 @@ export function BookHeader({ book, running, onRefresh, onOpenFolder, onRemove }:
           {plural(book.chapters.length, "chapitre")} sur {siteNames[book.site]}, {countDone(book)} sur ton disque
         </p>
         <div className="book-header__actions">
+          <Button
+            kind="ghost"
+            size="sm"
+            renderIcon={BookOpenIcon}
+            disabled={!start}
+            title={start ? `Chapitre ${start.chapter}, page ${start.page}` : "Télécharge d'abord un chapitre"}
+            onClick={() => start && onRead(start)}
+          >
+            {start && start === book.reading ? "Reprendre" : "Lire"}
+          </Button>
           <Button
             kind="ghost"
             size="sm"

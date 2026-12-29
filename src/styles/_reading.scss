@@ -1,0 +1,142 @@
+@use "@carbon/react/scss/spacing" as *;
+@use "@carbon/react/scss/type" as *;
+
+.reading {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  user-select: none;
+}
+
+.reading__stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: $spacing-03 $spacing-03 0;
+  outline: none;
+}
+
+.reading__page {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+
+  &[data-visible="false"] {
+    visibility: hidden;
+  }
+}
+
+.reading__broken,
+.reading__loading,
+.reading__end {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: fit-content;
+  height: fit-content;
+}
+
+.reading__broken {
+  @include type-style("body-01");
+}
+
+// Most chapters open at once: no flash of a message
+.reading__loading {
+  animation: reading-appear 0s 0.3s backwards;
+}
+
+@keyframes reading-appear {
+  from {
+    visibility: hidden;
+  }
+}
+
+.reading__zone {
+  position: absolute;
+  inset-block: 0;
+  width: 35%;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.reading__zone--left {
+  left: 0;
+}
+
+.reading__zone--middle {
+  left: 35%;
+  width: 30%;
+  cursor: default;
+}
+
+.reading__zone--right {
+  right: 0;
+}
+
+.reading__end {
+  display: grid;
+  justify-items: center;
+  gap: $spacing-05;
+  max-width: 32rem;
+  text-align: center;
+
+  h2 {
+    @include type-style("heading-04");
+  }
+
+  p {
+    @include type-style("body-01");
+    color: var(--cds-text-secondary);
+  }
+}
+
+.reading__end-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: $spacing-03;
+}
+
+.reading__status {
+  @include type-style("label-01");
+  display: flex;
+  justify-content: space-between;
+  padding: $spacing-02 $spacing-05;
+  color: var(--cds-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+// Over the page, which keeps its size when the bar comes and goes
+.reading-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: $spacing-03;
+  padding: $spacing-03;
+  border-block-end: 1px solid var(--cds-border-subtle-00);
+  background: var(--cds-layer-01);
+
+  h1 {
+    @include type-style("heading-compact-02");
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .cds--form-item {
+    flex: none;
+    width: 9rem;
+  }
+
+  .cds--btn {
+    flex: none;
+  }
+}

@@ -35,6 +35,8 @@ debug = "line-tables-only"
 tempfile = "3.27.0"
 
 # Decoding and scaling pages is very slow without optimisations
+[profile.dev.package.scand]
+opt-level = 1
 [profile.dev.package.image]
 opt-level = 3
 [profile.dev.package.fast_image_resize]

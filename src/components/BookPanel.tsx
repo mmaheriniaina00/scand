@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
-import type { Book } from "../api";
+import type { Book, Reading } from "../api";
 import { useRangeFields } from "../hooks/useRangeFields";
 import type { Live } from "../utils/chapterState";
 import { groupChapters, resumeIndex } from "../utils/chapters";
@@ -16,6 +16,7 @@ interface Props {
   /** A download is running, for this book or another. */
   running: boolean;
   onSelect: (chapters: ReadonlySet<string>) => void;
+  onRead: (start: Reading) => void;
   onDownload: (chapters: string[]) => void;
   onRefresh: () => Promise<unknown>;
   onOpenFolder: () => void;
@@ -24,7 +25,7 @@ interface Props {
 
 const noLive: Record<string, Live> = {};
 
-export function BookPanel({ book, live = noLive, selected, running, onSelect, onDownload, ...actions }: Props) {
+export function BookPanel({ book, live = noLive, selected, running, onSelect, onRead, onDownload, ...actions }: Props) {
   const groups = useMemo(() => groupChapters(book.chapters), [book.chapters]);
   const scroller = useRef<HTMLDivElement>(null);
 
@@ -47,7 +48,7 @@ export function BookPanel({ book, live = noLive, selected, running, onSelect, on
 
   return (
     <section className="book">
-      <BookHeader book={book} running={running} {...actions} />
+      <BookHeader book={book} selected={selected} running={running} onRead={onRead} {...actions} />
       <ChapterToolbar
         book={book}
         selected={selected}
@@ -73,10 +74,6 @@ export function BookPanel({ book, live = noLive, selected, running, onSelect, on
         book={book}
         selected={selected}
         running={running}
-        onClear={() => {
-          range.clear();
-          onSelect(new Set());
-        }}
         onDownload={(chapters) => {
           range.clear();
           onDownload(chapters);

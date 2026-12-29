@@ -2,8 +2,10 @@ mod commands;
 mod covers;
 mod download;
 mod files;
+mod pages;
 mod pdf;
 mod reader;
+mod scheme;
 mod sites;
 mod state;
 mod store;
@@ -20,6 +22,12 @@ pub fn run() {
             let handle = context.app_handle().clone();
             tauri::async_runtime::spawn(async move {
                 responder.respond(covers::serve(handle, request).await);
+            });
+        })
+        .register_asynchronous_uri_scheme_protocol(pages::SCHEME, |context, request, responder| {
+            let handle = context.app_handle().clone();
+            tauri::async_runtime::spawn(async move {
+                responder.respond(pages::serve(handle, request).await);
             });
         })
         .setup(|app| {
@@ -46,6 +54,8 @@ pub fn run() {
             commands::library::add_book,
             commands::library::remove_book,
             commands::library::open_book_folder,
+            commands::reading::open_chapter,
+            commands::reading::save_reading,
             commands::search::search,
             commands::search::list_versions,
             commands::settings::save_settings,

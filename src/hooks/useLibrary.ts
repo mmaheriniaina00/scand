@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import * as api from "../api";
-import type { Book, Settings } from "../api";
+import type { Book, Reading, Settings } from "../api";
 
 /** Books and settings, as the Rust side last gave them. Every action rejects with a message to show. */
 export function useLibrary() {
@@ -35,5 +35,10 @@ export function useLibrary() {
     );
   }, []);
 
-  return { books, settings, reload, add, remove, markDone };
+  const saveReading = useCallback(async (url: string, reading: Reading) => {
+    setBooks((all) => all.map((b) => (b.url === url ? { ...b, reading } : b)));
+    await api.saveReading(url, reading);
+  }, []);
+
+  return { books, settings, reload, add, remove, markDone, saveReading };
 }

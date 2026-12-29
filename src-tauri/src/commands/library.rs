@@ -3,7 +3,7 @@ use crate::{
     files::{self, OnDisk},
     sites::{self, Site},
     state::App,
-    store::{Book, Settings},
+    store::{Book, Reading, Settings},
 };
 use serde::Serialize;
 use std::collections::HashMap;
@@ -18,6 +18,7 @@ pub struct BookView {
     title: String,
     chapters: Vec<String>,
     on_disk: HashMap<String, OnDisk>,
+    reading: Option<Reading>,
 }
 
 impl BookView {
@@ -33,6 +34,7 @@ impl BookView {
                 &book.chapters,
                 &book.page_counts,
             ),
+            reading: book.reading.clone(),
         }
     }
 }

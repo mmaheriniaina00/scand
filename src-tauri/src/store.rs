@@ -49,6 +49,16 @@ pub struct Book {
     /// Page count of chapters already looked up, to spot incomplete downloads.
     #[serde(default)]
     pub page_counts: HashMap<String, usize>,
+    /// Where the user stopped reading.
+    #[serde(default)]
+    pub reading: Option<Reading>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Reading {
+    pub chapter: String,
+    /// Starts at 1.
+    pub page: usize,
 }
 
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
@@ -107,6 +117,7 @@ impl Store {
                     title,
                     chapters: info.chapters,
                     page_counts: HashMap::new(),
+                    reading: None,
                 });
                 books.len() - 1
             }
@@ -130,6 +141,14 @@ impl Store {
             return Ok(());
         };
         book.page_counts.insert(chapter.into(), total);
+        self.save()
+    }
+
+    pub fn save_reading(&mut self, url: &str, reading: Reading) -> Result<(), String> {
+        let Some(book) = self.data.books.iter_mut().find(|b| b.url == url) else {
+            return Ok(());
+        };
+        book.reading = Some(reading);
         self.save()
     }
 }
@@ -195,6 +214,7 @@ mod tests {
             title: "One Piece".into(),
             chapters: vec![],
             page_counts: HashMap::new(),
+            reading: None,
         };
         let add = |books: &[Book]| unique_title(books, "One Piece".into(), Site::ScanVf);
         assert_eq!(add(&[]), "One Piece");
