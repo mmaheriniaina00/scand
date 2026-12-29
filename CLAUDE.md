@@ -90,5 +90,6 @@ Adding a site means a file with `target`, `search`, `fetch_cover`, `fetch_book` 
 - Colours come from the "Chalk" palette in `src/styles/_palette.scss`, mapped to Carbon's tokens in `_theme.scss`; light or dark follows the system unless the header button overrides it (`useColorMode`, kept in `localStorage` as it only concerns the display). Elsewhere, use only `--cds-*` and `--app-*` variables.
 - Icons come from `@phosphor-icons/react`. Those inside Carbon components (dialog cross, select arrow) stay Carbon's.
 - The font is Sentient, in `public/fonts/`, ignored by git: its license forbids putting it in a public repository. Never commit it. IBM Plex Sans is the fallback.
+- Links, focus and chapters use the `$light-action` and `$dark-action` blues of `_palette.scss`: Japanese indigo in light mode, brighter in dark mode.
 - Among the chapters, blue is what the user asks for: solid when selected, pale while waiting, filling up during the download. Downloaded chapters step back, with a tick.
 - `sass` stays on 1.x (Carbon's peer range). Install scripts of dependencies are off in `package.json`: Carbon's only run IBM telemetry.

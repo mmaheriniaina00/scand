@@ -31,9 +31,20 @@ $dark: (
   sidebar: oklch(0.2452 0.0305 256.8649),
 );
 
-// The blues are the same in both modes.
-$blue-1: oklch(0.81 0.1 252);
-$blue-2: oklch(0.62 0.19 260);
-$blue-3: oklch(0.55 0.22 263);
-$blue-4: oklch(0.49 0.22 264);
-$blue-5: oklch(0.42 0.18 266);
+// The colour of what can be acted on, which is not Chalk's: links, focus, selected chapters and
+// those being downloaded. The indigo of Japanese dyes by day, a brighter blue by night.
+$light-action: (
+  interactive: oklch(0.44 0.115 262),
+  interactive-hover: oklch(0.36 0.1 264),
+  selected: oklch(0.44 0.115 262),
+  active: oklch(0.83 0.06 256),
+  active-fill: oklch(0.66 0.1 258),
+);
+
+$dark-action: (
+  interactive: oklch(0.81 0.1 252),
+  interactive-hover: oklch(0.81 0.1 252),
+  selected: oklch(0.55 0.22 263),
+  active: oklch(0.81 0.1 252),
+  active-fill: oklch(0.62 0.19 260),
+);

@@ -9,7 +9,9 @@
   @return color-mix(in oklab, #{$a} #{$share}, #{$b});
 }
 
-@mixin tokens($base, $palette, $interactive, $link-hover, $on-error) {
+@mixin tokens($base, $palette, $action, $on-error) {
+  $interactive: map.get($action, interactive);
+  $link-hover: map.get($action, interactive-hover);
   $background: map.get($palette, background);
   $foreground: map.get($palette, foreground);
   $card: map.get($palette, card);
@@ -114,14 +116,18 @@
   --app-on-primary: #{$on-primary};
   --app-on-error: #{$on-error};
   --app-sidebar: #{map.get($palette, sidebar)};
+  --app-selected: #{map.get($action, selected)};
+  // Chapters being downloaded
+  --app-active: #{map.get($action, active)};
+  --app-active-fill: #{map.get($action, active-fill)};
 }
 
 @mixin light {
-  @include tokens(themes.$g10, palette.$light, palette.$blue-4, palette.$blue-5, #fff);
+  @include tokens(themes.$g10, palette.$light, palette.$light-action, #fff);
 }
 
 @mixin dark {
-  @include tokens(themes.$g90, palette.$dark, palette.$blue-1, palette.$blue-1, map.get(palette.$dark, background));
+  @include tokens(themes.$g90, palette.$dark, palette.$dark-action, map.get(palette.$dark, background));
 }
 
 // The system decides, unless `useColorMode` sets `data-theme`.
@@ -138,13 +144,9 @@
     @include dark;
   }
 
-  --app-selected: #{palette.$blue-3};
   --app-on-selected: #fff;
 
-  // Chapters being downloaded
-  --app-queued: color-mix(in oklab, #{palette.$blue-1} 45%, var(--cds-layer-01));
-  --app-active: #{palette.$blue-1};
-  --app-active-fill: #{palette.$blue-2};
+  --app-queued: color-mix(in oklab, var(--app-active) 45%, var(--cds-layer-01));
   --app-on-active: #{map.get(palette.$light, foreground)};
 }
 
