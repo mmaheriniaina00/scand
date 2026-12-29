@@ -1,0 +1,76 @@
+import { useEffect, useRef, useState } from "react";
+import { type Settings, pickFolder, saveSettings } from "./api";
+
+interface Props {
+  settings: Settings;
+  onClose: () => void;
+  onSaved: () => void;
+}
+
+export function SettingsDialog({ settings, onClose, onSaved }: Props) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [draft, setDraft] = useState(settings);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!ref.current?.open) ref.current?.showModal();
+  }, []);
+
+  const chooseFolder = async () => {
+    try {
+      const outputDir = await pickFolder(draft.outputDir);
+      if (outputDir) setDraft((d) => ({ ...d, outputDir }));
+    } catch (e) {
+      setError(String(e));
+    }
+  };
+
+  const save = async () => {
+    try {
+      await saveSettings(draft);
+      onSaved();
+    } catch (e) {
+      setError(String(e));
+    }
+  };
+
+  const toggle = (key: "createCbz" | "deleteImagesAfterCbz" | "openFolderWhenDone") => ({
+    type: "checkbox",
+    checked: draft[key],
+    onChange: () => setDraft((d) => ({ ...d, [key]: !d[key] })),
+  });
+
+  return (
+    <dialog ref={ref} className="settings" onClose={onClose} aria-labelledby="settings-title">
+      <h2 id="settings-title">Réglages</h2>
+      <div className="folder">
+        <span>Dossier de téléchargement</span>
+        <output title={draft.outputDir}>{draft.outputDir}</output>
+        <button type="button" className="quiet" onClick={chooseFolder}>
+          Changer de dossier
+        </button>
+      </div>
+      <label>
+        <input {...toggle("createCbz")} />
+        Créer un fichier CBZ par chapitre
+      </label>
+      <label>
+        <input {...toggle("deleteImagesAfterCbz")} disabled={!draft.createCbz} />
+        Supprimer les images une fois le CBZ créé
+      </label>
+      <label>
+        <input {...toggle("openFolderWhenDone")} />
+        Ouvrir le dossier à la fin du téléchargement
+      </label>
+      {error && <p className="error" role="alert">{error}</p>}
+      <div className="buttons">
+        <button type="button" className="quiet" onClick={onClose}>
+          Annuler
+        </button>
+        <button type="button" className="primary" onClick={save}>
+          Enregistrer
+        </button>
+      </div>
+    </dialog>
+  );
+}
