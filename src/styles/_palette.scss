@@ -1,0 +1,39 @@
+// "Chalk" palette, https://tweakcn.com/r/themes/cmmjgn9pc000404lg7c2q0fl6
+// Only its colours are used: shapes, spacing and type are Carbon's.
+
+$light: (
+  background: oklch(0.9745 0.0079 253.8524),
+  foreground: oklch(0.1443 0.0191 261.1564),
+  card: oklch(0.9897 0.0051 247.8755),
+  primary: oklch(0.2038 0.0264 260.9332),
+  primary-foreground: oklch(0.9851 0 0),
+  muted: oklch(0.9442 0.0137 258.3455),
+  muted-foreground: oklch(0.5195 0.0188 262.6912),
+  accent: oklch(0.9442 0.0137 258.3455),
+  destructive: oklch(0.577 0.245 27.325),
+  border: oklch(0.9013 0.0156 257.2001),
+  ring: oklch(0.6503 0.022 257.4949),
+  sidebar: oklch(0.9601 0.0103 261.7889),
+);
+
+$dark: (
+  background: oklch(0.2292 0.0304 259.0329),
+  foreground: oklch(0.9392 0.0101 238.5151),
+  card: oklch(0.261 0.0307 254.7604),
+  primary: oklch(0.8993 0.0119 239.9205),
+  primary-foreground: oklch(0.2494 0.0304 256.8623),
+  muted: oklch(0.2947 0.0308 258.3315),
+  muted-foreground: oklch(0.6604 0.0245 248.1982),
+  accent: oklch(0.3438 0.0389 254.6348),
+  destructive: oklch(0.704 0.191 22.216),
+  border: oklch(0.3299 0.0322 257.6775),
+  ring: oklch(0.5805 0.0297 251.8232),
+  sidebar: oklch(0.2452 0.0305 256.8649),
+);
+
+// The blues are the same in both modes.
+$blue-1: oklch(0.81 0.1 252);
+$blue-2: oklch(0.62 0.19 260);
+$blue-3: oklch(0.55 0.22 263);
+$blue-4: oklch(0.49 0.22 264);
+$blue-5: oklch(0.42 0.18 266);

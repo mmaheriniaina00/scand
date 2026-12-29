@@ -22,15 +22,20 @@ cargo test                # offline
 cargo test -- --ignored   # against the real sites, to spot changes on their side
 ```
 
+## Font
+
+The interface uses [Sentient](https://www.fontshare.com/fonts/sentient). Its license allows embedding it in an app but not sharing it in a repository, so download it and put `Sentient-Variable.woff2` in `public/fonts/`. Without it, the interface falls back to IBM Plex Sans.
+
 ## Layout
 
-- `src-tauri/src/sites.rs`: reads the URLs and pages of each site
-- `src-tauri/src/download.rs`: download, resume, cancel
-- `src-tauri/src/files.rs`: file names and CBZ (`One Piece/One Piece c0012.cbz`, or `One Piece/One Piece.cbz` when all chapters are packed together)
+- `src-tauri/src/commands/`: what the interface can call
+- `src-tauri/src/sites/`: reads the URLs and pages of each site
+- `src-tauri/src/download/`: download, resume, cancel
+- `src-tauri/src/files/`: file names and CBZ (`One Piece/One Piece c0012.cbz`, or `One Piece/One Piece.cbz` when all chapters are packed together)
 - `src-tauri/src/reader.rs`: cuts, scales and centres pages for the chosen Kobo or Kindle
 - `src-tauri/src/pdf.rs`: PDF copy of each CBZ for Kindles, which do not open CBZ files
 - `src-tauri/src/store.rs`: settings and library (`~/.config/app.scand.desktop/library.json`)
-- `src/`: React interface
+- `src/`: React interface, built with the [Carbon Design System](https://carbondesignsystem.com)
 
 ## License
 

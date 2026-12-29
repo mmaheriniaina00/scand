@@ -37,7 +37,7 @@ pub struct Screen {
     pub height: u32,
 }
 
-/// Devices with the same screen share an entry. Names are in `src/api.ts`.
+/// Devices with the same screen share an entry. Names are in `src/api/labels.ts`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Reader {
@@ -500,7 +500,7 @@ mod tests {
 
     #[test]
     fn device_ids_match_the_interface() {
-        let api = include_str!("../../src/api.ts");
+        let api = include_str!("../../src/api/labels.ts");
         for reader in [
             Reader::KoboNia,
             Reader::KoboClara,

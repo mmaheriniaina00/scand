@@ -1,0 +1,50 @@
+/** What the Rust side sends and expects. Mirrors `src-tauri/src/` by hand. */
+
+export type Site = "anime-sama" | "scan-vf" | "lel-scan";
+export type Reader =
+  | "kobo-nia"
+  | "kobo-clara"
+  | "kobo-libra"
+  | "kobo-elipsa"
+  | "kobo-sage"
+  | "kindle"
+  | "kindle-paperwhite11"
+  | "kindle-paperwhite12"
+  | "kindle-scribe";
+export type OnDisk = "partial" | "done";
+
+export interface Book {
+  url: string;
+  site: Site;
+  title: string;
+  chapters: string[];
+  onDisk: Record<string, OnDisk>;
+}
+
+export interface Settings {
+  outputDir: string;
+  createCbz: boolean;
+  singleCbz: boolean;
+  deleteImagesAfterCbz: boolean;
+  reader: Reader;
+  openFolderWhenDone: boolean;
+}
+
+export type DownloadEvent =
+  | { type: "chapter-started"; chapter: string }
+  | { type: "pages"; chapter: string; done: number; total: number }
+  | { type: "chapter-done"; chapter: string }
+  | { type: "chapter-failed"; chapter: string; message: string; partial: boolean }
+  | { type: "bundling" }
+  | { type: "finished"; cancelled: boolean; error: string | null };
+
+export interface Library {
+  settings: Settings;
+  books: Book[];
+}
+
+export interface Added {
+  book: Book;
+  /** Chapter named in the pasted link, if the site has it. */
+  chapter: string | null;
+}

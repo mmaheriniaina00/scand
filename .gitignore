@@ -2,6 +2,8 @@ CLAUDE.local.md
 
 node_modules/
 dist/
+# Its license forbids sharing the font in a repository, see README
+/public/fonts/
 /src-tauri/target/
 /src-tauri/gen/schemas/
 *.log

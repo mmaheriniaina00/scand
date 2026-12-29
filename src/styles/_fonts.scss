@@ -1,0 +1,10 @@
+// Sentient is not in the repository (see README). Without it, IBM Plex Sans takes over.
+@font-face {
+  font-family: "Sentient";
+  src: url("/fonts/Sentient-Variable.woff2") format("woff2");
+  font-weight: 200 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+$family: "Sentient", "IBM Plex Sans Variable", system-ui, sans-serif;

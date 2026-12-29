@@ -1,3 +1,5 @@
+import type { Book } from "../api";
+
 const chapterNumber = (chapter: string) => Number.parseFloat(chapter);
 
 /**
@@ -23,7 +25,7 @@ export function parseRange(text: string, chapters: string[]): Set<string> | null
 }
 
 /** Shows a selection as "1-20, 35", joining chapters that follow each other in the book. */
-export function formatRange(selected: Set<string>, chapters: string[]): string {
+export function formatRange(selected: ReadonlySet<string>, chapters: string[]): string {
   const runs: string[] = [];
   let start: string | null = null;
   chapters.forEach((chapter, i) => {
@@ -38,4 +40,6 @@ export function formatRange(selected: Set<string>, chapters: string[]): string {
   return runs.join(", ");
 }
 
-export const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? "s" : ""}`;
+export const isDone = (book: Book, chapter: string) => book.onDisk[chapter] === "done";
+
+export const countDone = (book: Book) => book.chapters.filter((chapter) => isDone(book, chapter)).length;

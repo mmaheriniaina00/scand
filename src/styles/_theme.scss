@@ -1,0 +1,154 @@
+// Carbon's tokens, filled with the palette. Components read nothing else.
+
+@use "sass:map";
+@use "@carbon/react/scss/theme";
+@use "@carbon/react/scss/themes";
+@use "palette";
+
+@function mix($a, $b, $share) {
+  @return color-mix(in oklab, #{$a} #{$share}, #{$b});
+}
+
+@mixin tokens($base, $palette, $interactive, $link-hover, $on-error) {
+  $background: map.get($palette, background);
+  $foreground: map.get($palette, foreground);
+  $card: map.get($palette, card);
+  $primary: map.get($palette, primary);
+  $on-primary: map.get($palette, primary-foreground);
+  $muted: map.get($palette, muted);
+  $muted-foreground: map.get($palette, muted-foreground);
+  $accent: map.get($palette, accent);
+  $destructive: map.get($palette, destructive);
+  $border: map.get($palette, border);
+  $ring: map.get($palette, ring);
+
+  $hover: mix($foreground, transparent, 8%);
+  $selected: mix($foreground, transparent, 12%);
+  $active: mix($foreground, transparent, 20%);
+
+  $theme: (
+    background: $background,
+    background-hover: $hover,
+    background-selected: $selected,
+    background-selected-hover: $active,
+    background-active: $active,
+    background-brand: $primary,
+    background-inverse: $primary,
+    background-inverse-hover: mix($primary, $background, 88%),
+    border-interactive: $interactive,
+    border-inverse: $foreground,
+    border-disabled: $border,
+    focus: $interactive,
+    focus-inset: $background,
+    focus-inverse: $on-primary,
+    highlight: mix($interactive, $background, 20%),
+    interactive: $interactive,
+    icon-primary: $foreground,
+    icon-secondary: $muted-foreground,
+    icon-interactive: $interactive,
+    icon-inverse: $on-primary,
+    icon-disabled: mix($foreground, transparent, 30%),
+    layer-selected-inverse: $primary,
+    link-primary: $interactive,
+    link-primary-hover: $link-hover,
+    link-secondary: $link-hover,
+    support-error: $destructive,
+    support-info: $interactive,
+    support-success: $interactive,
+    skeleton-background: $muted,
+    skeleton-element: $border,
+    text-primary: $foreground,
+    text-secondary: mix($foreground, $muted-foreground, 35%),
+    text-helper: $muted-foreground,
+    text-placeholder: $muted-foreground,
+    text-disabled: mix($foreground, transparent, 38%),
+    text-error: $destructive,
+    text-inverse: $on-primary,
+    toggle-off: $ring,
+  );
+
+  // Carbon alternates layers: panels on the page, fields on panels, and so on.
+  $layers: (
+    "01": $card,
+    "02": $muted,
+    "03": $accent,
+  );
+  @each $level, $layer in $layers {
+    $theme: map.merge(
+      $theme,
+      (
+        "layer-#{$level}": $layer,
+        "layer-background-#{$level}": $background,
+        "layer-hover-#{$level}": mix($foreground, $layer, 6%),
+        "layer-active-#{$level}": mix($foreground, $layer, 16%),
+        "layer-selected-#{$level}": mix($foreground, $layer, 10%),
+        "layer-selected-hover-#{$level}": mix($foreground, $layer, 14%),
+        "layer-accent-#{$level}": $border,
+        "layer-accent-hover-#{$level}": mix($foreground, $border, 6%),
+        "layer-accent-active-#{$level}": mix($foreground, $border, 14%),
+        "field-#{$level}": $layer,
+        "field-hover-#{$level}": mix($foreground, $layer, 5%),
+        "border-strong-#{$level}": $ring,
+        "border-subtle-#{$level}": $border,
+        "border-subtle-selected-#{$level}": $border,
+        "border-tile-#{$level}": $border,
+      )
+    );
+  }
+  $theme: map.set($theme, border-subtle-00, $border);
+
+  @include theme.theme(map.merge($base, $theme));
+
+  --cds-button-primary: #{$primary};
+  --cds-button-primary-hover: #{mix($primary, $background, 88%)};
+  --cds-button-primary-active: #{mix($primary, $background, 75%)};
+  --cds-button-secondary: #{mix($primary, $background, 72%)};
+  --cds-button-secondary-hover: #{mix($primary, $background, 64%)};
+  --cds-button-secondary-active: #{mix($primary, $background, 55%)};
+  --cds-button-tertiary: #{$primary};
+  --cds-button-tertiary-hover: #{$primary};
+  --cds-button-tertiary-active: #{mix($primary, $background, 75%)};
+  --cds-button-disabled: #{mix($foreground, transparent, 12%)};
+  --cds-notification-background-error: #{mix($destructive, $card, 10%)};
+  // Carbon always puts white on its buttons, too light on the dark mode's pale primary.
+  --app-on-primary: #{$on-primary};
+  --app-on-error: #{$on-error};
+  --app-sidebar: #{map.get($palette, sidebar)};
+}
+
+@mixin light {
+  @include tokens(themes.$g10, palette.$light, palette.$blue-4, palette.$blue-5, #fff);
+}
+
+@mixin dark {
+  @include tokens(themes.$g90, palette.$dark, palette.$blue-1, palette.$blue-1, map.get(palette.$dark, background));
+}
+
+// The system decides, unless `useColorMode` sets `data-theme`.
+:root {
+  @include light;
+
+  @media (prefers-color-scheme: dark) {
+    &:not([data-theme="light"]) {
+      @include dark;
+    }
+  }
+
+  &[data-theme="dark"] {
+    @include dark;
+  }
+
+  // Chapters being downloaded
+  --app-queued: color-mix(in oklab, #{palette.$blue-1} 45%, var(--cds-layer-01));
+  --app-active: #{palette.$blue-1};
+  --app-active-fill: #{palette.$blue-2};
+  --app-on-active: #{map.get(palette.$light, foreground)};
+}
+
+.cds--btn--primary,
+.cds--btn--secondary,
+.cds--btn--tertiary:is(:hover, :active):not(:disabled) {
+  &:not(:disabled) {
+    color: var(--app-on-primary);
+  }
+}

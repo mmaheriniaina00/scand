@@ -1,0 +1,92 @@
+@use "@carbon/react/scss/spacing" as *;
+@use "@carbon/react/scss/type" as *;
+
+.book {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.book-header {
+  padding: $spacing-06 $spacing-06 $spacing-04;
+
+  h1 {
+    @include type-style("heading-05");
+    overflow-wrap: anywhere;
+  }
+}
+
+.book-header__facts {
+  @include type-style("body-compact-01");
+  display: flex;
+  align-items: center;
+  gap: $spacing-03;
+  margin-block: $spacing-03;
+  color: var(--cds-text-secondary);
+
+  .cds--tag {
+    margin: 0;
+  }
+}
+
+.book-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  // Text lines up with the title
+  margin-inline-start: -$spacing-05;
+}
+
+.book__chapters {
+  flex: 1;
+  min-height: 0;
+  padding: $spacing-02 $spacing-06 $spacing-06;
+  overflow-y: auto;
+}
+
+.selection-bar {
+  display: flex;
+  align-items: flex-start;
+  gap: $spacing-03;
+  padding: $spacing-05 $spacing-06;
+  border-block-start: 1px solid var(--cds-border-subtle-00);
+  background: var(--cds-layer-01);
+
+  .cds--form-item {
+    flex: 1;
+    min-width: 0;
+  }
+
+  // Level with the field, whether or not an error shows under it
+  .cds--btn {
+    flex: none;
+    margin-block-start: 1.5rem;
+  }
+
+  // Carbon keeps room for an icon even when there is none
+  .cds--btn--tertiary {
+    padding-inline-end: $spacing-05;
+  }
+}
+
+@media (max-width: 62rem) {
+  .selection-bar {
+    flex-wrap: wrap;
+    padding-block: $spacing-04;
+
+    .cds--form-item {
+      flex-basis: 100%;
+    }
+
+    .cds--btn {
+      margin-block-start: 0;
+    }
+  }
+}
+
+// Leave the height to the chapters
+@media (max-height: 40rem) {
+  .book-header {
+    padding-block: $spacing-05 $spacing-02;
+  }
+}

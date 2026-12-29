@@ -1,0 +1,102 @@
+@use "@carbon/react/scss/spacing" as *;
+@use "@carbon/react/scss/type" as *;
+
+// Blue is kept for what is happening now, the primary colour for chapters on the disk.
+@mixin state-colors {
+  background: var(--cds-layer-02);
+  color: var(--cds-text-primary);
+
+  &[data-state="done"] {
+    background: var(--cds-button-primary);
+    color: var(--app-on-primary);
+  }
+
+  &[data-state="partial"] {
+    background: repeating-linear-gradient(
+        135deg,
+        var(--cds-layer-accent-active-01) 0 2px,
+        transparent 2px 6px
+      )
+      var(--cds-layer-02);
+  }
+
+  &[data-state="queued"] {
+    background: var(--app-queued);
+  }
+
+  &[data-state="active"] {
+    background: linear-gradient(to top, var(--app-active-fill) calc(var(--fill, 0.5) * 100%), var(--app-active) 0);
+    color: var(--app-on-active);
+  }
+
+  &[data-state="failed"] {
+    background: var(--cds-support-error);
+    color: var(--app-on-error);
+  }
+}
+
+.chapter-map {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(3.5rem, 1fr));
+  gap: $spacing-01;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.chapter-map__cell {
+  @include type-style("body-compact-01");
+  @include state-colors;
+  height: 2.5rem;
+  padding: 0 $spacing-01;
+  overflow: hidden;
+  border: 0;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+
+  &:hover {
+    box-shadow: inset 0 0 0 1px var(--cds-border-strong-01);
+  }
+
+  &[aria-pressed="true"] {
+    box-shadow:
+      inset 0 0 0 3px var(--cds-interactive),
+      inset 0 0 0 4px var(--cds-background);
+    font-weight: 600;
+  }
+
+  &:focus-visible {
+    position: relative;
+    z-index: 1;
+    outline: 2px solid var(--cds-focus);
+    outline-offset: 1px;
+  }
+}
+
+.legend {
+  @include type-style("label-01");
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-02 $spacing-05;
+  padding: $spacing-02 $spacing-06 $spacing-04;
+  color: var(--cds-text-secondary);
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: $spacing-03;
+  }
+
+  @media (max-height: 40rem) {
+    display: none;
+  }
+}
+
+.legend__swatch {
+  @include state-colors;
+  width: 0.75rem;
+  height: 0.75rem;
+
+  &[data-state="none"] {
+    box-shadow: inset 0 0 0 1px var(--cds-border-strong-01);
+  }
+}

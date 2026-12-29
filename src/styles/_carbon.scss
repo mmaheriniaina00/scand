@@ -1,0 +1,22 @@
+// Only the Carbon components in use: import a new one here too.
+
+@use "@carbon/react/scss/reset";
+// Heights and paddings of every component
+@use "@carbon/react/scss/layout";
+@use "@carbon/react/scss/components/accordion";
+@use "@carbon/react/scss/components/button";
+@use "@carbon/react/scss/components/checkbox";
+@use "@carbon/react/scss/components/form";
+@use "@carbon/react/scss/components/inline-loading";
+@use "@carbon/react/scss/components/loading";
+@use "@carbon/react/scss/components/modal";
+@use "@carbon/react/scss/components/notification";
+@use "@carbon/react/scss/components/popover";
+@use "@carbon/react/scss/components/progress-bar";
+@use "@carbon/react/scss/components/select";
+@use "@carbon/react/scss/components/stack";
+@use "@carbon/react/scss/components/structured-list";
+@use "@carbon/react/scss/components/tag";
+@use "@carbon/react/scss/components/text-input";
+@use "@carbon/react/scss/components/tooltip";
+@use "@carbon/react/scss/components/ui-shell";

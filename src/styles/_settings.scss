@@ -1,0 +1,50 @@
+@use "@carbon/react/scss/spacing" as *;
+@use "@carbon/react/scss/type" as *;
+
+.folder {
+  display: flex;
+  align-items: center;
+  gap: $spacing-05;
+  margin-block-end: $spacing-03;
+
+  output {
+    @include type-style("body-01");
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .cds--btn {
+    flex: none;
+  }
+}
+
+// Carbon stretches the footer buttons over the whole dialog, 64px high
+.settings {
+  .cds--modal-content {
+    margin-block-end: 0;
+  }
+
+  // The cross speaks for itself. The hidden text still names it for screen readers.
+  .cds--modal-close-button .cds--popover {
+    display: none;
+  }
+
+  .cds--modal-footer {
+    align-items: center;
+    gap: $spacing-03;
+    padding-inline: $spacing-05;
+    border-block-start: 1px solid var(--cds-border-subtle-00);
+  }
+
+  .cds--modal-footer .cds--btn:not(.cds--skeleton) {
+    flex: none;
+    align-items: center;
+    inline-size: auto;
+    min-block-size: 0;
+    block-size: 2rem;
+    padding-block: 0;
+    padding-inline: $spacing-05;
+    box-shadow: none;
+  }
+}

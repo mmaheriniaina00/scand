@@ -1,13 +1,15 @@
-import "@fontsource/dela-gothic-one/latin-400.css";
-import "@fontsource/dela-gothic-one/latin-ext-400.css";
-import "@fontsource-variable/m-plus-1/wght.css";
+import "@fontsource-variable/ibm-plex-sans/wght.css";
+import { IconContext } from "@phosphor-icons/react";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
-import "./styles.css";
+import "./styles/index.scss";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    {/* The size Carbon expects in its buttons */}
+    <IconContext value={{ size: 16 }}>
+      <App />
+    </IconContext>
   </StrictMode>,
 );
