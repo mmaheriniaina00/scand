@@ -6,6 +6,8 @@ export const siteNames: Record<Site, string> = {
   "lel-scan": "lelscan.net",
 };
 
+export const sites = Object.keys(siteNames) as Site[];
+
 export const readerNames: Record<"Kobo" | "Kindle", [Reader, string][]> = {
   Kobo: [
     ["kobo-nia", "Kobo Nia"],

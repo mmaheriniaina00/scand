@@ -9,24 +9,28 @@
 }
 
 .book-header {
-  padding: $spacing-06 $spacing-06 $spacing-04;
+  display: flex;
+  align-items: center;
+  gap: $spacing-06;
+  padding: $spacing-06 $spacing-06 $spacing-05;
+
+  .cover {
+    width: 5.625rem;
+  }
+}
+
+.book-header__text {
+  min-width: 0;
 
   h1 {
     @include type-style("heading-05");
     overflow-wrap: anywhere;
   }
-}
 
-.book-header__facts {
-  @include type-style("body-compact-01");
-  display: flex;
-  align-items: center;
-  gap: $spacing-03;
-  margin-block: $spacing-03;
-  color: var(--cds-text-secondary);
-
-  .cds--tag {
-    margin: 0;
+  p {
+    @include type-style("body-compact-01");
+    margin-block: $spacing-02 $spacing-03;
+    color: var(--cds-text-secondary);
   }
 }
 
@@ -37,56 +41,89 @@
   margin-inline-start: -$spacing-05;
 }
 
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-03 $spacing-06;
+  padding: 0 $spacing-06 $spacing-04;
+  border-block-end: 1px solid var(--cds-border-subtle-00);
+
+  .cds--inline-notification {
+    flex-basis: 100%;
+    max-inline-size: none;
+  }
+}
+
+.toolbar__picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-02;
+}
+
+.toolbar__range {
+  @include type-style("body-compact-01");
+  display: flex;
+  align-items: center;
+  gap: $spacing-03;
+
+  .cds--form-item {
+    flex: none;
+    width: 4.5rem;
+  }
+}
+
 .book__chapters {
   flex: 1;
   min-height: 0;
-  padding: $spacing-02 $spacing-06 $spacing-06;
+  padding: $spacing-05 $spacing-06;
   overflow-y: auto;
 }
 
 .selection-bar {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: $spacing-03;
-  padding: $spacing-05 $spacing-06;
+  padding: $spacing-04 $spacing-06;
   border-block-start: 1px solid var(--cds-border-subtle-00);
-  background: var(--cds-layer-01);
 
-  .cds--form-item {
-    flex: 1;
-    min-width: 0;
-  }
-
-  // Level with the field, whether or not an error shows under it
   .cds--btn {
     flex: none;
-    margin-block-start: 1.5rem;
-  }
-
-  // Carbon keeps room for an icon even when there is none
-  .cds--btn--tertiary {
-    padding-inline-end: $spacing-05;
   }
 }
 
-@media (max-width: 62rem) {
-  .selection-bar {
-    flex-wrap: wrap;
-    padding-block: $spacing-04;
+.selection-bar__text {
+  @include type-style("body-compact-01");
+  flex: 1;
+  min-width: 0;
+  color: var(--cds-text-secondary);
 
-    .cds--form-item {
-      flex-basis: 100%;
-    }
+  strong {
+    display: block;
+    color: var(--cds-text-primary);
+    font-weight: 600;
+  }
 
-    .cds--btn {
-      margin-block-start: 0;
-    }
+  span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 
 // Leave the height to the chapters
 @media (max-height: 40rem) {
   .book-header {
-    padding-block: $spacing-05 $spacing-02;
+    padding-block: $spacing-04 $spacing-03;
+
+    .cover {
+      width: 3.4375rem;
+    }
+
+    h1 {
+      @include type-style("heading-04");
+    }
   }
 }

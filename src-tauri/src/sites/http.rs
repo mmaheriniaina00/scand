@@ -15,6 +15,29 @@ pub fn client() -> reqwest::Client {
 
 pub(super) async fn get_text(client: &reqwest::Client, url: Url) -> Result<String> {
     let host = url.host_str().unwrap_or_default().to_string();
+    get(client, url)
+        .await?
+        .text()
+        .await
+        .map_err(|e| interrupted(&host, &e))
+}
+
+pub(super) async fn get_bytes(client: &reqwest::Client, url: Url) -> Result<Vec<u8>> {
+    let host = url.host_str().unwrap_or_default().to_string();
+    let bytes = get(client, url)
+        .await?
+        .bytes()
+        .await
+        .map_err(|e| interrupted(&host, &e))?;
+    Ok(bytes.into())
+}
+
+fn interrupted(host: &str, error: &reqwest::Error) -> String {
+    format!("Réponse de {host} interrompue ({}).", describe(error))
+}
+
+async fn get(client: &reqwest::Client, url: Url) -> Result<reqwest::Response> {
+    let host = url.host_str().unwrap_or_default().to_string();
     let response = client
         .get(url)
         .send()
@@ -26,10 +49,7 @@ pub(super) async fn get_text(client: &reqwest::Client, url: Url) -> Result<Strin
             code => format!("{host} a refusé la demande (HTTP {code})."),
         });
     }
-    response
-        .text()
-        .await
-        .map_err(|e| format!("Réponse de {host} interrompue ({}).", describe(&e)))
+    Ok(response)
 }
 
 pub fn describe(error: &reqwest::Error) -> &'static str {

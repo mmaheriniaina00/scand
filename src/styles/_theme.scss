@@ -138,6 +138,9 @@
     @include dark;
   }
 
+  --app-selected: #{palette.$blue-3};
+  --app-on-selected: #fff;
+
   // Chapters being downloaded
   --app-queued: color-mix(in oklab, #{palette.$blue-1} 45%, var(--cds-layer-01));
   --app-active: #{palette.$blue-1};

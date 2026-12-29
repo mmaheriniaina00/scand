@@ -1,0 +1,67 @@
+@use "@carbon/react/scss/spacing" as *;
+@use "@carbon/react/scss/type" as *;
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-inline-end: 1px solid var(--cds-border-subtle-00);
+  background: var(--app-sidebar);
+}
+
+.sidebar__search {
+  padding: $spacing-05;
+
+  .cds--btn {
+    inline-size: 100%;
+    max-inline-size: none;
+  }
+}
+
+.sidebar__books {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.sidebar__footer {
+  display: flex;
+  justify-content: space-between;
+  border-block-start: 1px solid var(--cds-border-subtle-00);
+}
+
+.book-list {
+  .cds--contained-list__header {
+    background: var(--app-sidebar);
+  }
+
+  [aria-current="true"] {
+    background: var(--cds-background-selected);
+  }
+
+  .cover {
+    width: 2.5rem;
+  }
+}
+
+.book-list__item {
+  display: flex;
+  align-items: center;
+  gap: $spacing-04;
+}
+
+.book-list__title,
+.book-list__meta {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.book-list__title {
+  @include type-style("heading-compact-01");
+}
+
+.book-list__meta {
+  @include type-style("label-01");
+  margin-top: $spacing-01;
+  color: var(--cds-text-secondary);
+}

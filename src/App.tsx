@@ -1,23 +1,28 @@
 import { useCallback, useEffect, useState } from "react";
 import { InlineNotification } from "@carbon/react";
 import * as api from "./api";
-import { AddBookForm } from "./components/AddBookForm";
-import { AppHeader } from "./components/AppHeader";
-import { BookList } from "./components/BookList";
 import { BookPanel } from "./components/BookPanel";
-import { EmptyLibrary } from "./components/EmptyLibrary";
 import { JobPanel } from "./components/JobPanel";
+import { SearchPage } from "./components/SearchPage";
 import { SettingsModal } from "./components/SettingsModal";
+import { Sidebar } from "./components/Sidebar";
 import { useDownload } from "./hooks/useDownload";
 import { useLibrary } from "./hooks/useLibrary";
+import { useSearch } from "./hooks/useSearch";
 import { useSelections } from "./hooks/useSelections";
+import { useSplash } from "./hooks/useSplash";
 import { useTask } from "./hooks/useTask";
+
+/** Page shown instead of a book. */
+const SEARCH = "search";
 
 export function App() {
   const { run, fail, error, clearError } = useTask();
   const { books, settings, reload, add, remove, markDone } = useLibrary();
   const { selectionOf, select, clear } = useSelections();
-  const [currentUrl, setCurrentUrl] = useState<string | null>(null);
+  const search = useSearch();
+  /** `SEARCH` or the URL of a book. Without one, the first book is shown. */
+  const [page, setPage] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const refresh = useCallback(() => void reload().catch(fail), [reload, fail]);
@@ -25,23 +30,36 @@ export function App() {
   const { job } = download;
 
   useEffect(refresh, [refresh]);
+  useSplash(!settings && !error);
 
-  const book = books.find((b) => b.url === currentUrl) ?? books[0];
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!e.ctrlKey || e.key.toLowerCase() !== "k") return;
+      e.preventDefault();
+      setPage(SEARCH);
+      document.getElementById("search")?.focus();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const book = page === SEARCH ? undefined : (books.find((b) => b.url === page) ?? books[0]);
 
   const addBook = async (url: string) => {
     const { book: added, chapter } = await add(url);
-    setCurrentUrl(added.url);
+    setPage(added.url);
     if (chapter) select(added.url, new Set([chapter]));
   };
 
   return (
     <div className="app">
-      <AppHeader onOpenSettings={settings ? () => setSettingsOpen(true) : undefined} />
-
-      <aside className="library">
-        <AddBookForm onAdd={addBook} />
-        <BookList books={books} current={book?.url} onOpen={setCurrentUrl} />
-      </aside>
+      <Sidebar
+        books={books}
+        current={book?.url}
+        onSearch={() => setPage(SEARCH)}
+        onOpen={setPage}
+        onOpenSettings={settings ? () => setSettingsOpen(true) : undefined}
+      />
 
       <main className="content">
         {error && (
@@ -78,7 +96,7 @@ export function App() {
             onRemove={() => run(() => remove(book.url))}
           />
         ) : (
-          settings && <EmptyLibrary />
+          settings && <SearchPage search={search} books={books} onAdd={addBook} />
         )}
         {job && <JobPanel job={job} onCancel={() => run(download.cancel)} onDismiss={download.dismiss} />}
       </main>

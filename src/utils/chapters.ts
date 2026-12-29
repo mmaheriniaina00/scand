@@ -2,26 +2,16 @@ import type { Book } from "../api";
 
 const chapterNumber = (chapter: string) => Number.parseFloat(chapter);
 
-/**
- * Reads "1-20, 35, 40-" against the chapters that exist.
- * Returns null when the text is not understood.
- */
-export function parseRange(text: string, chapters: string[]): Set<string> | null {
-  const picked = new Set<string>();
-  const parts = text.split(/[,;]/).map((part) => part.trim()).filter(Boolean);
-  if (parts.length === 0) return null;
-  for (const part of parts) {
-    const match = /^(\d+(?:\.\d+)?)?\s*(-|à)?\s*(\d+(?:\.\d+)?)?$/.exec(part);
-    if (!match || (!match[1] && !match[3])) return null;
-    const isRange = Boolean(match[2]);
-    const from = match[1] ? Number(match[1]) : Number.NEGATIVE_INFINITY;
-    const to = isRange ? (match[3] ? Number(match[3]) : Number.POSITIVE_INFINITY) : from;
-    for (const chapter of chapters) {
+/** The chapters between two numbers, both included. A missing end leaves that side open. */
+export function chaptersBetween(from: number | null, to: number | null, chapters: string[]): Set<string> {
+  const start = from ?? Number.NEGATIVE_INFINITY;
+  const end = to ?? Number.POSITIVE_INFINITY;
+  return new Set(
+    chapters.filter((chapter) => {
       const n = chapterNumber(chapter);
-      if (n >= Math.min(from, to) && n <= Math.max(from, to)) picked.add(chapter);
-    }
-  }
-  return picked;
+      return n >= Math.min(start, end) && n <= Math.max(start, end);
+    }),
+  );
 }
 
 /** Shows a selection as "1-20, 35", joining chapters that follow each other in the book. */
@@ -40,6 +30,52 @@ export function formatRange(selected: ReadonlySet<string>, chapters: string[]): 
   return runs.join(", ");
 }
 
+export interface ChapterGroup {
+  /** Position in the book of the first chapter of the group. */
+  start: number;
+  chapters: string[];
+}
+
+const GROUP_SIZE = 50;
+
+/** Cuts the book by number: 1 to 50, 51 to 100, and so on. */
+export function groupChapters(chapters: string[]): ChapterGroup[] {
+  const groups: ChapterGroup[] = [];
+  let current: number | null = null;
+  chapters.forEach((chapter, index) => {
+    // 50.5 stays with 50, and 0 with 1
+    const block = Math.floor((Math.max(Math.floor(chapterNumber(chapter)), 1) - 1) / GROUP_SIZE);
+    if (block !== current) groups.push({ start: index, chapters: [] });
+    current = block;
+    groups.at(-1)!.chapters.push(chapter);
+  });
+  return groups;
+}
+
 export const isDone = (book: Book, chapter: string) => book.onDisk[chapter] === "done";
 
 export const countDone = (book: Book) => book.chapters.filter((chapter) => isDone(book, chapter)).length;
+
+/** Position of the first chapter after the last downloaded one, 0 when there is none. */
+export const resumeIndex = (book: Book) => book.chapters.findLastIndex((chapter) => isDone(book, chapter)) + 1;
+
+export interface QuickPick {
+  label: string;
+  chapters: string[];
+}
+
+const LATEST = 10;
+
+/** The selections worth one click for this book. */
+export function quickPicks(book: Book): QuickPick[] {
+  const { chapters } = book;
+  const missing = chapters.filter((chapter) => !isDone(book, chapter));
+  const resume = resumeIndex(book);
+  const next = resume > 0 ? chapters.slice(resume) : [];
+
+  const picks: QuickPick[] = [{ label: "Tous", chapters }];
+  if (missing.length > 0 && missing.length < chapters.length) picks.push({ label: "Manquants", chapters: missing });
+  if (next.length > 0 && next.length < missing.length) picks.push({ label: "La suite", chapters: next });
+  if (chapters.length > LATEST) picks.push({ label: "Derniers", chapters: chapters.slice(-LATEST) });
+  return picks;
+}

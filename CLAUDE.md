@@ -38,6 +38,7 @@ Rust modules (`src-tauri/src/`):
 - `state.rs`: `App`, the state shared by the commands (HTTP client, store, running download).
 - `store.rs`: settings and library, and the rules to add or remove a book.
 - `sites/`: one file per website, plus what they share (`chapters.rs`, `html.rs`, `http.rs`).
+- `covers.rs`: covers for the UI, through the `cover://` scheme.
 - `download/`: the job (`mod.rs`), a chapter, an image.
 - `files/`: names on disk (`paths.rs`), what is already there (`scan.rs`), CBZ and bundle writing.
 - `reader.rs` and `pdf.rs`: page fitting and PDF output.
@@ -52,20 +53,22 @@ Frontend (`src/`): `App.tsx` only wires things together.
 
 How it works:
 
-- **IPC contract**: commands are in `src-tauri/src/commands/` and registered in `lib.rs`, and `src/api/` mirrors them by hand. Change both together: command names and arguments, `BookView`, `Settings`, `Reader`, and `download::Event`.
+- **IPC contract**: commands are in `src-tauri/src/commands/` and registered in `lib.rs`, and `src/api/` mirrors them by hand. Change both together: command names and arguments, `BookView`, `Settings`, `Reader`, `Hit`, `Version`, and `download::Event`.
 - **Download flow**: `start_download` spawns `download::run`, which handles chapters one by one with a few images in parallel, and sends `download` events. `advance()` in `src/utils/job.ts` folds them into the per-chapter `live` state. Only one job runs at a time, guarded by `App::begin_download`. Cancelling drops the chapter's future; finished images stay on disk and are reused by the next run.
 - **Chapter status comes from disk**: `files::scan_book` derives done/partial from the CBZ (per chapter or bundle) and images found, compared with the `page_counts` saved in the library. Nothing stores a "downloaded" flag. In the UI, `live` state overrides `onDisk`.
 - **Bundle** (`singleCbz` setting): `files::update_bundle` runs once at the end of a job, even a cancelled one, and rewrites `<title>.cbz` from its old entries, the new chapters and any other complete chapter on disk. Chapters are recognised in it by entry name.
 - **E-reader pages** (`reader` setting, `reader.rs`): always on, applied only while writing a CBZ, so image folders, resume and `page_counts` never see it. Strips are cut at page joints when most images of the chapter are a whole number of pages high (checked on the pixels), else in blank rows. An unreadable image goes in unchanged. Chapters already in a CBZ are copied as they are. For a Kindle, `pdf.rs` also writes a PDF from the finished CBZ; status still comes from the CBZ alone. A new device goes in `Reader` and in `readerNames` (`src/api/labels.ts`).
+- **Finding a manga**: the search page calls `search` once per site, so results show as each site answers, and `src/utils/search.ts` groups them by title. A result or a pasted link then goes through `list_versions`: on anime-sama one manga can have several scans (colour, black and white) and the user picks one. `add_book` only takes the URL of a scan.
+- **Covers**: `<img>` asks for `cover://localhost/<book URL>?width=<pixels>` and gets an image of that exact size, because WebKit shrinks images badly. `sites::Cover` works out the image from the slug, so nothing is stored in the library, and `covers.rs` keeps the originals in `~/.cache/app.scand.desktop/covers`.
 - **Book identity** is the canonical book URL produced by `sites::parse_url`. `add_book` on a known URL refreshes its chapters but keeps the title, because the title names the folders.
 - **Persistence**: settings and books live in `~/.config/app.scand.desktop/library.json`.
 
 ### Sites (`sites/`)
 
-Adding a site means a file with `target`, `fetch_book` and `fetch_pages`, a `Site` variant, the branches in `sites/mod.rs`, and the matching entries in `src/api/` (`types.ts`, `labels.ts`). Parsing functions take text and do no network access so they can be unit tested. Each site has quirks:
+Adding a site means a file with `target`, `search`, `fetch_cover`, `fetch_book` and `fetch_pages`, a `Site` variant, the branches in `sites/mod.rs`, and the matching entries in `src/api/` (`types.ts`, `labels.ts`). Parsing functions take text and do no network access so they can be unit tested. Each site has quirks:
 
-- **anime-sama**: page counts come from a JSON endpoint keyed by the exact `#titreOeuvre` title, and image URLs are built from it. The domain changes often; every `anime-sama.*` host is mapped to the `BASE` constant of `anime_sama.rs`.
-- **lelscan.net** (formerly lelscans.net): pages come from the `#reader-data` JSON. The site answers 200 for chapters that do not exist, so the returned chapter number must be checked.
+- **anime-sama**: page counts come from a JSON endpoint keyed by the exact `#titreOeuvre` title, trailing space included, and image URLs are built from it. The domain changes often; every `anime-sama.*` host is mapped to the `BASE` constant of `anime_sama.rs`.
+- **lelscan.net** (formerly lelscans.net): no search, so the catalogue on the home page is filtered. Pages come from the `#reader-data` JSON. The site answers 200 for chapters that do not exist, so the returned chapter number must be checked.
 - **scan-vf.net**: images are the `data-src` attributes under `#all`.
 
 ### Invariants
@@ -80,8 +83,12 @@ Adding a site means a file with `target`, `fetch_book` and `fetch_pages`, a `Sit
 
 - UI text and user-facing errors are in French, including Rust `Err` strings, which the UI shows as is. Code, comments, commit messages and the README are in English.
 - The UI follows the Carbon Design System. Use `@carbon/react` components and Carbon's spacing and type tokens. A new component also needs its Sass import in `src/styles/_carbon.scss`.
+- Carbon components are used as they come: do not restyle their shape, padding, icon position or colours. Where Carbon has a component (tag, tile, list, notification), use it rather than a custom one. Only the chapter cells and the covers are ours, square like the rest.
+- There is no top bar: search, library and settings are in the sidebar.
+- Startup shows no white: `lib.rs` sets the window background, then `index.html` shows `public/loading.svg` until the library is loaded (`useSplash`). Both backgrounds are copied by hand from `_palette.scss`: change them together.
+- The logo is `src-tauri/icons/icon.svg`. After a change, run `pnpm tauri icon src-tauri/icons/icon.svg -o <temporary folder>` and copy back only the PNG files listed in `tauri.conf.json`.
 - Colours come from the "Chalk" palette in `src/styles/_palette.scss`, mapped to Carbon's tokens in `_theme.scss`; light or dark follows the system unless the header button overrides it (`useColorMode`, kept in `localStorage` as it only concerns the display). Elsewhere, use only `--cds-*` and `--app-*` variables.
 - Icons come from `@phosphor-icons/react`. Those inside Carbon components (dialog cross, select arrow) stay Carbon's.
 - The font is Sentient, in `public/fonts/`, ignored by git: its license forbids putting it in a public repository. Never commit it. IBM Plex Sans is the fallback.
-- In the chapter map, blue fills are for downloads in progress, the primary colour for downloaded chapters. A blue outline is the selection.
+- Among the chapters, blue is what the user asks for: solid when selected, pale while waiting, filling up during the download. Downloaded chapters step back, with a tick.
 - `sass` stays on 1.x (Carbon's peer range). Install scripts of dependencies are off in `package.json`: Carbon's only run IBM telemetry.

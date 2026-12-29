@@ -1,6 +1,7 @@
-//! One module per supported website: turn a pasted URL into a book, then a chapter into image URLs.
+//! One module per supported website: find a manga by its title or its URL, turn it into a book,
+//! then a chapter into image URLs.
 //!
-//! Each one has `target`, `fetch_book` and `fetch_pages`. Parsing functions take HTML/JSON text
+//! Each one has `target`, `search`, `fetch_cover`, `fetch_book` and `fetch_pages`. Parsing functions take HTML/JSON text
 //! and never touch the network, so they can be tested alone.
 
 mod anime_sama;
@@ -44,6 +45,23 @@ pub struct Target {
     pub chapter: Option<String>,
 }
 
+/// A manga found by a search.
+#[derive(Debug, Serialize)]
+pub struct Hit {
+    pub site: Site,
+    /// What `fetch_versions` takes.
+    pub url: String,
+    pub title: String,
+}
+
+/// One of the scans a site has for the same manga, such as colour or black and white.
+#[derive(Debug, Serialize)]
+pub struct Version {
+    pub name: String,
+    /// What `parse_url` takes.
+    pub url: String,
+}
+
 #[derive(Debug)]
 pub struct BookInfo {
     pub title: String,
@@ -51,6 +69,17 @@ pub struct BookInfo {
 }
 
 pub fn parse_url(input: &str) -> Result<Target> {
+    let (site, path) = split_url(input)?;
+    let path: Vec<&str> = path.iter().map(String::as_str).collect();
+    match site {
+        Site::AnimeSama => anime_sama::target(&path),
+        Site::ScanVf => scan_vf::target(&path),
+        Site::LelScan => lel_scan::target(&path),
+    }
+}
+
+/// The site a URL belongs to, and the segments of its path.
+fn split_url(input: &str) -> Result<(Site, Vec<String>)> {
     let input = input.trim();
     let with_scheme = if input.contains("://") {
         input.to_string()
@@ -60,19 +89,71 @@ pub fn parse_url(input: &str) -> Result<Target> {
     let url = Url::parse(&with_scheme).map_err(|_| "Cette adresse n'est pas une URL valide.")?;
     let host = url.host_str().unwrap_or_default();
     let host = host.strip_prefix("www.").unwrap_or(host);
-    let path: Vec<&str> = url
+    let site =
+        match host {
+            "scan-vf.net" => Site::ScanVf,
+            "lelscans.net" | "lelscan.net" => Site::LelScan,
+            h if h.starts_with("anime-sama.") => Site::AnimeSama,
+            _ => return Err(
+                "Site non pris en charge. Utilise un lien anime-sama, scan-vf.net ou lelscan.net."
+                    .into(),
+            ),
+        };
+    let path = url
         .path_segments()
-        .map(|s| s.filter(|p| !p.is_empty()).collect())
+        .map(|s| s.filter(|p| !p.is_empty()).map(String::from).collect())
         .unwrap_or_default();
+    Ok((site, path))
+}
 
-    match host {
-        "scan-vf.net" => scan_vf::target(&path),
-        "lelscans.net" | "lelscan.net" => lel_scan::target(&path),
-        h if h.starts_with("anime-sama.") => anime_sama::target(&path),
-        _ => Err(
-            "Site non pris en charge. Utilise un lien anime-sama, scan-vf.net ou lelscan.net."
-                .into(),
-        ),
+pub async fn search(client: &reqwest::Client, site: Site, query: &str) -> Result<Vec<Hit>> {
+    match site {
+        Site::AnimeSama => anime_sama::search(client, query).await,
+        Site::ScanVf => scan_vf::search(client, query).await,
+        Site::LelScan => lel_scan::search(client, query).await,
+    }
+}
+
+/// The books behind the URL of a search result or a pasted one. Never empty.
+pub async fn fetch_versions(client: &reqwest::Client, input: &str) -> Result<Vec<Version>> {
+    let (site, path) = split_url(input)?;
+    let path: Vec<&str> = path.iter().map(String::as_str).collect();
+    if let (Site::AnimeSama, Some(slug)) = (site, anime_sama::manga_slug(&path)) {
+        return anime_sama::fetch_versions(client, slug).await;
+    }
+    parse_url(input)?;
+    Ok(vec![Version {
+        name: site.name().into(),
+        url: input.into(),
+    }])
+}
+
+/// What identifies a cover: the same for a search result and the book it leads to.
+#[derive(Debug, PartialEq)]
+pub struct Cover {
+    pub site: Site,
+    pub slug: String,
+}
+
+impl Cover {
+    pub fn of(url: &str) -> Result<Self> {
+        let (site, path) = split_url(url)?;
+        let slug = match site {
+            Site::AnimeSama => path.get(1),
+            Site::ScanVf | Site::LelScan => path.first(),
+        };
+        Ok(Self {
+            site,
+            slug: slug.ok_or("Il manque le nom du manga dans l'URL.")?.clone(),
+        })
+    }
+
+    pub async fn fetch(&self, client: &reqwest::Client) -> Result<Vec<u8>> {
+        match self.site {
+            Site::AnimeSama => anime_sama::fetch_cover(client, &self.slug).await,
+            Site::ScanVf => scan_vf::fetch_cover(client, &self.slug).await,
+            Site::LelScan => lel_scan::fetch_cover(client, &self.slug).await,
+        }
     }
 }
 
@@ -161,6 +242,61 @@ mod tests {
         ] {
             assert!(parse_url(url).is_err(), "{url}");
         }
+    }
+
+    #[test]
+    fn a_search_result_and_its_book_share_a_cover() {
+        let cover = |url| Cover::of(url).unwrap();
+        let berserk = cover("https://anime-sama.tv/catalogue/berserk/");
+        assert_eq!(berserk.slug, "berserk");
+        assert_eq!(
+            berserk,
+            cover("https://anime-sama.tv/catalogue/berserk/scan/vf/")
+        );
+        assert_eq!(cover("https://www.scan-vf.net/one_piece").slug, "one_piece");
+        assert_eq!(cover("https://lelscan.net/one-piece/").slug, "one-piece");
+        assert!(Cover::of("https://example.com/one-piece").is_err());
+    }
+
+    /// Talks to the real sites: `cargo test -- --ignored`
+    async fn check_live_search(site: Site, query: &str, title: &str) {
+        let client = http_client();
+        let hits = search(&client, site, query).await.unwrap();
+        let hit = hits.iter().find(|hit| hit.title == title).expect("found");
+        for version in fetch_versions(&client, &hit.url).await.unwrap() {
+            println!("{}: {} {}", hit.title, version.name, version.url);
+            let target = parse_url(&version.url).unwrap();
+            assert!(
+                !fetch_book(&client, &target)
+                    .await
+                    .unwrap()
+                    .chapters
+                    .is_empty()
+            );
+        }
+        let cover = Cover::of(&hit.url).unwrap().fetch(&client).await.unwrap();
+        assert!(image::guess_format(&cover).is_ok());
+        assert!(search(&client, site, "zzzzqq").await.unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    #[ignore = "network"]
+    async fn live_search_anime_sama() {
+        check_live_search(Site::AnimeSama, "one piece", "One Piece").await;
+        // Its cover is not named after its slug
+        check_live_search(Site::AnimeSama, "dragon ball", "Dragon Ball Super").await;
+    }
+
+    #[tokio::test]
+    #[ignore = "network"]
+    async fn live_search_scan_vf() {
+        check_live_search(Site::ScanVf, "one", "One Piece").await;
+    }
+
+    #[tokio::test]
+    #[ignore = "network"]
+    async fn live_search_lel_scan() {
+        check_live_search(Site::LelScan, "piece", "One Piece").await;
     }
 
     /// Talks to the real sites: `cargo test -- --ignored`

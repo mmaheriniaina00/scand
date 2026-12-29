@@ -1,0 +1,75 @@
+@use "@carbon/react/scss/spacing" as *;
+@use "@carbon/react/scss/type" as *;
+
+.search {
+  flex: 1;
+  min-height: 0;
+  padding: $spacing-07;
+  overflow-y: auto;
+}
+
+.search__form {
+  display: grid;
+  justify-items: start;
+  gap: $spacing-05;
+  max-width: 40rem;
+
+  h1 {
+    @include type-style("heading-05");
+  }
+}
+
+.search__results {
+  margin-top: $spacing-07;
+
+  ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
+    gap: $spacing-05;
+    margin-bottom: $spacing-06;
+  }
+}
+
+.search__note {
+  @include type-style("body-01");
+  color: var(--cds-text-secondary);
+}
+
+.result {
+  display: flex;
+  block-size: 100%;
+  gap: $spacing-05;
+
+  .cover {
+    align-self: start;
+    width: 5.625rem;
+  }
+}
+
+.result__text {
+  display: grid;
+  align-content: start;
+  gap: $spacing-03;
+  min-width: 0;
+
+  h2 {
+    @include type-style("heading-02");
+    overflow-wrap: anywhere;
+  }
+}
+
+// One under the other, all as wide as the longest
+.result__sites,
+.versions {
+  display: grid;
+  justify-self: start;
+  gap: $spacing-03;
+
+  .cds--btn {
+    inline-size: 100%;
+  }
+}
+
+.versions p {
+  @include type-style("body-compact-01");
+}

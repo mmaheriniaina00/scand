@@ -43,6 +43,21 @@ export interface Library {
   books: Book[];
 }
 
+/** A manga found by a search. */
+export interface Hit {
+  site: Site;
+  /** What `listVersions` takes. */
+  url: string;
+  title: string;
+}
+
+/** One of the scans a site has for the same manga, such as colour or black and white. */
+export interface Version {
+  name: string;
+  /** What `addBook` takes. */
+  url: string;
+}
+
 export interface Added {
   book: Book;
   /** Chapter named in the pasted link, if the site has it. */

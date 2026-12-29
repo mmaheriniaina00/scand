@@ -4,8 +4,35 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>scand</title>
+    <script src="/color-mode.js"></script>
+    <style>
+      /* Shown until the library is loaded: see hooks/useSplash.ts. The backgrounds are those of
+         styles/_palette.scss, whose file is not there yet. */
+      :root {
+        --splash-background: oklch(0.9745 0.0079 253.8524);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          --splash-background: oklch(0.2292 0.0304 259.0329);
+        }
+      }
+      :root[data-theme="dark"] {
+        --splash-background: oklch(0.2292 0.0304 259.0329);
+      }
+      #splash {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        display: grid;
+        place-items: center;
+        background: var(--splash-background);
+      }
+    </style>
   </head>
   <body>
+    <div id="splash" role="status" aria-label="Chargement">
+      <img src="/loading.svg" alt="" width="320" height="320" />
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

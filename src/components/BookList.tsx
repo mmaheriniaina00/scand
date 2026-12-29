@@ -1,5 +1,7 @@
-import { type Book, siteNames } from "../api";
+import { ContainedList, ContainedListItem } from "@carbon/react";
+import type { Book } from "../api";
 import { countDone } from "../utils/chapters";
+import { Cover } from "./Cover";
 
 interface Props {
   books: Book[];
@@ -10,24 +12,20 @@ interface Props {
 
 export function BookList({ books, current, onOpen }: Props) {
   return (
-    <nav className="book-list" aria-label="Bibliothèque">
-      <ul>
-        {books.map((book) => (
-          <li key={book.url}>
-            <button
-              type="button"
-              className="book-list__item"
-              aria-current={book.url === current}
-              onClick={() => onOpen(book.url)}
-            >
+    <ContainedList className="book-list" label="Bibliothèque" kind="on-page" size="lg">
+      {books.map((book) => (
+        <ContainedListItem key={book.url} aria-current={book.url === current} onClick={() => onOpen(book.url)}>
+          <span className="book-list__item">
+            <Cover url={book.url} title={book.title} />
+            <span>
               <span className="book-list__title">{book.title}</span>
               <span className="book-list__meta">
-                {countDone(book)} sur {book.chapters.length}, {siteNames[book.site]}
+                {countDone(book)} sur {book.chapters.length}
               </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </nav>
+            </span>
+          </span>
+        </ContainedListItem>
+      ))}
+    </ContainedList>
   );
 }

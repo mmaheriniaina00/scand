@@ -1,10 +1,10 @@
 //! lelscan.net, formerly lelscans.net: pages come from the `#reader-data` JSON.
 
 use super::{
-    BookInfo, Result, Site, Target,
+    BookInfo, Hit, Result, Site, Target,
     chapters::{chapter_from_segment, is_chapter_id},
     html::{LAYOUT_CHANGED, parse_linked_book, selector},
-    http::{get_text, page},
+    http::{get_bytes, get_text, page},
 };
 use scraper::Html;
 use serde::Deserialize;
@@ -30,6 +30,43 @@ pub(super) fn target(path: &[&str]) -> Result<Target> {
         book_url: format!("{BASE}/{slug}/"),
         chapter,
     })
+}
+
+/// The home page lists every manga: the site has no search of its own.
+pub(super) async fn search(client: &reqwest::Client, query: &str) -> Result<Vec<Hit>> {
+    let html = get_text(client, page(BASE)?).await?;
+    let query = query.to_lowercase();
+    let words: Vec<&str> = query.split_whitespace().collect();
+    let mut hits = parse_catalogue(&html)?;
+    hits.retain(|hit| {
+        let title = hit.title.to_lowercase();
+        words.iter().all(|word| title.contains(word))
+    });
+    Ok(hits)
+}
+
+fn parse_catalogue(html: &str) -> Result<Vec<Hit>> {
+    let name = selector(".cat-name");
+    let hits: Vec<Hit> = Html::parse_document(html)
+        .select(&selector(".cat-item[data-slug]"))
+        .filter_map(|item| {
+            let title: String = item.select(&name).next()?.text().collect();
+            Some(Hit {
+                site: Site::LelScan,
+                url: format!("{BASE}/{}/", item.attr("data-slug")?),
+                title: title.trim().to_string(),
+            })
+        })
+        .collect();
+    if hits.is_empty() {
+        return Err(LAYOUT_CHANGED.into());
+    }
+    Ok(hits)
+}
+
+pub(super) async fn fetch_cover(client: &reqwest::Client, slug: &str) -> Result<Vec<u8>> {
+    let url = format!("{BASE}/mangas/{slug}/thumb_cover.jpg");
+    get_bytes(client, page(&url)?).await
 }
 
 pub(super) async fn fetch_book(client: &reqwest::Client, book_url: &str) -> Result<BookInfo> {
@@ -81,6 +118,15 @@ fn parse_pages(html: &str, chapter: &str) -> Result<Vec<Url>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn catalogue() {
+        let html = r#"<li class="cat-item" data-slug="one-piece"><span class="cat-name"> One Piece </span></li>"#;
+        let hits = parse_catalogue(html).unwrap();
+        assert_eq!(hits[0].title, "One Piece");
+        assert_eq!(hits[0].url, "https://lelscan.net/one-piece/");
+        assert!(parse_catalogue("<html></html>").is_err());
+    }
 
     #[test]
     fn pages_and_missing_chapter() {

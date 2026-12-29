@@ -15,6 +15,7 @@ tauri-build = { version = "2", features = [] }
 fast_image_resize = { version = "6.2.0", features = ["image"] }
 futures = "0.3.34"
 image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp", "gif"] }
+percent-encoding = "2.3.2"
 reqwest = { version = "0.13.6", default-features = false, features = ["rustls", "http2", "charset"] }
 scraper = "0.29.0"
 serde = { version = "1", features = ["derive"] }
