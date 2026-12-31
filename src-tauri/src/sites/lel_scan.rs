@@ -35,14 +35,21 @@ pub(super) fn target(path: &[&str]) -> Result<Target> {
 /// The home page lists every manga: the site has no search of its own.
 pub(super) async fn search(client: &reqwest::Client, query: &str) -> Result<Vec<Hit>> {
     let html = get_text(client, page(BASE)?).await?;
-    let query = query.to_lowercase();
-    let words: Vec<&str> = query.split_whitespace().collect();
     let mut hits = parse_catalogue(&html)?;
-    hits.retain(|hit| {
-        let title = hit.title.to_lowercase();
-        words.iter().all(|word| title.contains(word))
-    });
+    hits.retain(|hit| matches(&hit.title, query));
     Ok(hits)
+}
+
+/// Whether a title has every word of the query. The site writes titles without punctuation:
+/// "Dr Stone", "D Gray Man".
+fn matches(title: &str, query: &str) -> bool {
+    let title = title.to_lowercase();
+    let query = query.to_lowercase();
+    let mut words = query
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .peekable();
+    words.peek().is_some() && words.all(|word| title.contains(word))
 }
 
 fn parse_catalogue(html: &str) -> Result<Vec<Hit>> {
@@ -126,6 +133,15 @@ mod tests {
         assert_eq!(hits[0].title, "One Piece");
         assert_eq!(hits[0].url, "https://lelscan.net/one-piece/");
         assert!(parse_catalogue("<html></html>").is_err());
+    }
+
+    #[test]
+    fn punctuation_does_not_matter() {
+        assert!(matches("Dr Stone", "dr. stone"));
+        assert!(matches("D Gray Man", "D.Gray-man"));
+        assert!(matches("One Piece", "pie"));
+        assert!(!matches("One Piece", "one punch"));
+        assert!(!matches("One Piece", "..."));
     }
 
     #[test]
