@@ -4,14 +4,15 @@
 //! shown at, because WebKit skips pixels when it shrinks an image a lot.
 
 use crate::{
+    cache,
     scheme::respond,
-    sites::{Cover, Result},
+    sites::{Manga, Result},
     state::App,
 };
 use fast_image_resize::{ResizeOptions, Resizer};
 use image::{DynamicImage, ImageFormat};
 use percent_encoding::percent_decode_str;
-use std::{io::Cursor, path::Path};
+use std::io::Cursor;
 use tauri::{
     AppHandle, Manager,
     http::{Request, Response},
@@ -37,24 +38,18 @@ pub async fn serve(handle: AppHandle, request: Request<Vec<u8>>) -> Response<Vec
 
 /// The cover as a PNG.
 async fn load(handle: &AppHandle, book_url: &str, width: u32) -> Result<Vec<u8>> {
-    let cover = Cover::of(book_url)?;
-    let dir = handle
-        .path()
-        .app_cache_dir()
-        .map_err(|e| e.to_string())?
-        .join("covers");
-    // A slug is one segment of a URL, so it holds no slash
-    let path = dir.join(format!("{} {}", cover.site.name(), cover.slug));
+    let manga = Manga::of(book_url)?;
+    let path = cache::path(handle, "covers", &manga)?;
 
     let cached = fs::read(&path).await.ok();
     let is_cached = cached.is_some();
     let bytes = match cached {
         Some(bytes) => bytes,
-        None => cover.fetch(&handle.state::<App>().client).await?,
+        None => manga.fetch_cover(&handle.state::<App>().client).await?,
     };
     let scaled = scale(&bytes, width).ok_or("Image illisible.")?;
-    if !is_cached && let Err(error) = save(&path, &bytes).await {
-        eprintln!("{}: {error}", path.display());
+    if !is_cached {
+        cache::save(&path, &bytes).await;
     }
     Ok(scaled)
 }
@@ -73,16 +68,6 @@ fn scale(bytes: &[u8], width: u32) -> Option<Vec<u8>> {
     let mut png = Cursor::new(Vec::new());
     cover.write_to(&mut png, ImageFormat::Png).ok()?;
     Some(png.into_inner())
-}
-
-async fn save(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    if let Some(dir) = path.parent() {
-        fs::create_dir_all(dir).await?;
-    }
-    let mut partial = path.as_os_str().to_owned();
-    partial.push(".part");
-    fs::write(&partial, bytes).await?;
-    fs::rename(partial, path).await
 }
 
 #[cfg(test)]

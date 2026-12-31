@@ -1,3 +1,4 @@
+mod cache;
 mod commands;
 mod covers;
 mod download;
@@ -58,6 +59,7 @@ pub fn run() {
             commands::reading::save_reading,
             commands::search::search,
             commands::search::list_versions,
+            commands::search::load_summary,
             commands::settings::save_settings,
             commands::download::start_download,
             commands::download::cancel_download,

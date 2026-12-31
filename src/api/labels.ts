@@ -3,7 +3,6 @@ import type { Reader, Site, Unit } from "./types";
 export const siteNames: Record<Site, string> = {
   "anime-sama": "anime-sama",
   "scan-vf": "scan-vf.net",
-  "lel-scan": "lelscan.net",
   "sushi-scan": "sushiscan.net",
 };
 

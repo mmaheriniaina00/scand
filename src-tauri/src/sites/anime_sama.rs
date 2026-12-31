@@ -7,7 +7,7 @@
 use super::{
     BookInfo, Hit, Result, Site, Target, Version,
     chapters::{is_chapter_id, sort_chapters},
-    html::{LAYOUT_CHANGED, selector},
+    html::{LAYOUT_CHANGED, all_text, selector},
     http::{get_bytes, get_text, page},
 };
 use scraper::Html;
@@ -108,6 +108,11 @@ pub(super) async fn fetch_cover(client: &reqwest::Client, slug: &str) -> Result<
     }
     let html = get_text(client, manga_page(slug)?).await?;
     get_bytes(client, parse_cover(&html).ok_or(LAYOUT_CHANGED)?).await
+}
+
+pub(super) async fn fetch_summary(client: &reqwest::Client, slug: &str) -> Result<Option<String>> {
+    let html = get_text(client, manga_page(slug)?).await?;
+    Ok(all_text(&html, "#synopsisText"))
 }
 
 fn parse_cover(html: &str) -> Option<Url> {

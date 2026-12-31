@@ -1,49 +1,61 @@
-import { Button, Tile } from "@carbon/react";
+import { ClickableTile, Tile } from "@carbon/react";
 import { CheckIcon } from "@phosphor-icons/react";
-import { type Book, type Hit, siteNames } from "../api";
+import { useId } from "react";
+import type { Book, Hit } from "../api";
 import { useOpenManga } from "../hooks/useOpenManga";
-import type { Result } from "../utils/search";
+import { useSummary } from "../hooks/useSummary";
 import { Cover } from "./Cover";
 import { VersionPicker } from "./VersionPicker";
 
 interface Props {
-  result: Result;
+  hit: Hit;
   books: Book[];
   onAdd: (url: string) => Promise<void>;
 }
 
-/** A manga and the sites to read it from. */
-export function SearchResult({ result, books, onAdd }: Props) {
+/** A manga found by the search. A click anywhere opens it, and adds it if needed. */
+export function SearchResult({ hit, books, onAdd }: Props) {
   const manga = useOpenManga(onAdd);
+  const { frame, summary } = useSummary<HTMLLIElement>(hit.url);
+  const summaryId = useId();
+  const choosing = manga.versions.length > 0;
   // On anime-sama and sushiscan, the URL of a book continues that of its manga
-  const isAdded = (hit: Hit) => books.some((book) => book.url.startsWith(hit.url) && book.site === hit.site);
+  const added = books.some((book) => book.url.startsWith(hit.url) && book.site === hit.site);
+
+  const content = (
+    <>
+      <Cover url={hit.url} title={hit.title} />
+      <div className="result__text">
+        <h2>{hit.title}</h2>
+        {summary && !choosing && (
+          <p id={summaryId} className="result__summary">
+            {summary}
+          </p>
+        )}
+        <VersionPicker manga={manga} />
+      </div>
+    </>
+  );
 
   return (
-    <li>
-      <Tile className="result">
-        <Cover url={result.hits[0]!.url} title={result.title} />
-        <div className="result__text">
-          <h2>{result.title}</h2>
-          {manga.versions.length === 0 && (
-            <div className="result__sites" role="group" aria-label={`Ouvrir ${result.title} depuis`}>
-              {result.hits.map((hit) => (
-                <Button
-                  key={hit.url}
-                  kind="tertiary"
-                  size="sm"
-                  renderIcon={isAdded(hit) ? CheckIcon : undefined}
-                  title={isAdded(hit) ? "Déjà dans ta bibliothèque" : undefined}
-                  disabled={manga.busy}
-                  onClick={() => manga.open(hit.url)}
-                >
-                  {siteNames[hit.site]}
-                </Button>
-              ))}
-            </div>
-          )}
-          <VersionPicker manga={manga} />
-        </div>
-      </Tile>
+    <li ref={frame}>
+      {choosing ? (
+        // The versions are buttons, which cannot be inside another one
+        <Tile className="result">{content}</Tile>
+      ) : (
+        <ClickableTile
+          className={added ? "result result--added" : "result"}
+          role="button"
+          aria-label={`${added ? "Ouvrir" : "Ajouter"} ${hit.title}`}
+          aria-describedby={summary ? summaryId : undefined}
+          title={added ? "Déjà dans ta bibliothèque" : undefined}
+          renderIcon={added ? CheckIcon : undefined}
+          disabled={manga.busy}
+          onClick={() => void manga.open(hit.url)}
+        >
+          {content}
+        </ClickableTile>
+      )}
     </li>
   );
 }

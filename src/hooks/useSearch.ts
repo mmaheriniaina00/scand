@@ -1,63 +1,62 @@
 import { useEffect, useMemo, useState } from "react";
 import * as api from "../api";
-import type { Hit } from "../api";
-import { groupHits, isLink } from "../utils/search";
+import type { Hit, Site } from "../api";
+import { isLink, sortHits } from "../utils/search";
 
-/** Time without typing before the sites are asked. */
+/** Time without typing before the site is asked. */
 const PAUSE = 350;
 const MIN_LENGTH = 2;
 
-interface Answers {
+interface Answer {
+  /** What was asked. Empty while there is no answer. */
   query: string;
+  site?: Site;
   hits: Hit[];
-  errors: string[];
-  /** Sites that have not answered yet. */
-  waiting: number;
+  error: string;
 }
 
-const nothing: Answers = { query: "", hits: [], errors: [], waiting: 0 };
+const nothing: Answer = { query: "", hits: [], error: "" };
 
-/** Looks for a title on every site while the user types. Results show as each site answers. */
-export function useSearch() {
+/** Looks for a title on the site of the settings while the user types. */
+export function useSearch(site: Site | undefined) {
   const [text, setText] = useState("");
-  const [answers, setAnswers] = useState(nothing);
+  const [answer, setAnswer] = useState(nothing);
   const query = text.trim();
   const link = isLink(text);
   const searchable = !link && query.length >= MIN_LENGTH;
 
   useEffect(() => {
-    if (!searchable) return setAnswers(nothing);
+    if (!searchable || !site) return setAnswer(nothing);
     let stale = false;
-    const settle = (change: (all: Answers) => Partial<Answers>) => {
-      if (!stale) setAnswers((all) => ({ ...all, ...change(all), waiting: all.waiting - 1 }));
+    const settle = (part: Partial<Answer>) => {
+      if (!stale) setAnswer({ ...nothing, query, site, ...part });
     };
 
     const timer = setTimeout(() => {
-      setAnswers({ ...nothing, query, waiting: api.sites.length });
-      for (const site of api.sites) {
-        api.search(site, query).then(
-          (hits) => settle((all) => ({ hits: [...all.hits, ...hits] })),
-          (reason) => settle((all) => ({ errors: [...all.errors, String(reason)] })),
-        );
-      }
+      setAnswer(nothing);
+      api.search(site, query).then(
+        (hits) => settle({ hits }),
+        (reason) => settle({ error: String(reason) }),
+      );
     }, PAUSE);
     return () => {
       stale = true;
       clearTimeout(timer);
     };
-  }, [query, searchable]);
+  }, [query, searchable, site]);
 
-  const results = useMemo(() => groupHits(answers.hits, answers.query), [answers.hits, answers.query]);
+  const hits = useMemo(() => sortHits(answer.hits, answer.query), [answer]);
+  const answered = answer.query === query && answer.site === site;
 
   return {
     text,
     setText,
     /** The text is an address to open, not a title to look for. */
     link,
-    results,
-    errors: answers.errors,
-    pending: searchable && (answers.query !== query || answers.waiting > 0),
-    finished: searchable && answers.query === query && answers.waiting === 0,
+    hits,
+    error: answer.error,
+    pending: searchable && !answered,
+    finished: searchable && answered,
   };
 }
 

@@ -1,5 +1,5 @@
 import { Button, InlineLoading, InlineNotification, Search as SearchField } from "@carbon/react";
-import { type Book, siteNames, sites } from "../api";
+import type { Book } from "../api";
 import { useOpenManga } from "../hooks/useOpenManga";
 import type { Search } from "../hooks/useSearch";
 import { SearchResult } from "./SearchResult";
@@ -12,11 +12,9 @@ interface Props {
   onAdd: (url: string) => Promise<void>;
 }
 
-const listOfSites = new Intl.ListFormat("fr").format(sites.map((site) => siteNames[site]));
-
 /** Where a manga is found, by its title or by a link to it. */
 export function SearchPage({ search, books, onAdd }: Props) {
-  const { text, link, results, errors, pending, finished } = search;
+  const { text, link, hits, error, pending, finished } = search;
   const pasted = useOpenManga(onAdd);
 
   return (
@@ -52,29 +50,28 @@ export function SearchPage({ search, books, onAdd }: Props) {
       </form>
 
       <div className="search__results">
-        {!text.trim() && <p className="search__note">scand cherche sur {listOfSites}.</p>}
         <ul>
-          {results.map((result) => (
-            <SearchResult key={result.title} result={result} books={books} onAdd={onAdd} />
+          {hits.map((hit) => (
+            <SearchResult key={hit.url} hit={hit} books={books} onAdd={onAdd} />
           ))}
         </ul>
-        {pending && <InlineLoading description="Recherche sur les sites…" iconDescription="Chargement" />}
-        {finished && results.length === 0 && errors.length === 0 && (
+        {pending && <InlineLoading description="Recherche…" iconDescription="Chargement" />}
+        {finished && hits.length === 0 && !error && (
           <p className="search__note">
-            Aucun manga trouvé. Essaie avec moins de mots, ou avec le titre original.
+            Aucun manga trouvé. Essaie avec moins de mots, avec le titre original, ou change de site dans les
+            réglages.
           </p>
         )}
-        {errors.map((error) => (
+        {error && (
           <InlineNotification
-            key={error}
             kind="error"
             lowContrast
             hideCloseButton
-            title="Un site manque"
+            title="Recherche impossible"
             subtitle={error}
             statusIconDescription="Erreur"
           />
-        ))}
+        )}
       </div>
     </section>
   );

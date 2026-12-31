@@ -11,7 +11,7 @@ import {
 } from "@carbon/react";
 import { FolderOpenIcon } from "@phosphor-icons/react";
 import { useState } from "react";
-import { type Reader, type Settings, pickFolder, readerNames, saveSettings } from "../api";
+import { type Reader, type Settings, type Site, pickFolder, readerNames, saveSettings, siteNames, sites } from "../api";
 import { useTask } from "../hooks/useTask";
 
 interface Props {
@@ -57,6 +57,18 @@ export function SettingsModal({ settings, onClose, onSaved }: Props) {
       onRequestSubmit={save}
     >
       <Stack gap={5}>
+        <Select
+          id="site"
+          labelText="Site actif"
+          helperText="La recherche se fait sur ce site. Les mangas déjà ajoutés gardent le leur."
+          value={draft.site}
+          onChange={(e) => change({ site: e.target.value as Site })}
+        >
+          {sites.map((site) => (
+            <SelectItem key={site} value={site} text={siteNames[site]} />
+          ))}
+        </Select>
+
         <FormGroup legendText="Dossier de téléchargement">
           <div className="folder">
             <output title={draft.outputDir}>{draft.outputDir}</output>

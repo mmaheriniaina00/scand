@@ -58,8 +58,22 @@
   }
 }
 
+// With the title, as high as the cover
+.result__summary {
+  @include type-style("body-compact-01");
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--cds-text-secondary);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+// Keeps the text away from the tick, in the corner of the tile
+.result--added .result__text {
+  padding-inline-end: $spacing-06;
+}
+
 // One under the other, all as wide as the longest
-.result__sites,
 .versions {
   display: grid;
   justify-self: start;

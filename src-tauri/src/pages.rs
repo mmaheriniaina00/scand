@@ -94,13 +94,13 @@ mod tests {
     #[test]
     fn address_names_a_page_and_a_size() {
         let parse = |uri: &str| Wanted::parse(&uri.parse().unwrap());
-        let book = "page://localhost/https%3A%2F%2Flelscan.net%2Fone-piece";
+        let book = "page://localhost/https%3A%2F%2Fscan-vf.net%2Fone-piece";
         assert_eq!(
             parse(&format!(
                 "{book}?chapter=1000.5&page=3&width=700&height=99999"
             )),
             Some(Wanted {
-                book_url: "https://lelscan.net/one-piece".into(),
+                book_url: "https://scan-vf.net/one-piece".into(),
                 chapter: "1000.5".into(),
                 page: 3,
                 bounds: (700, MAX_SIDE),

@@ -6,6 +6,7 @@ use crate::{
     sites::{BookInfo, Site, Target},
 };
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use std::{
     collections::HashMap,
     fs, io,
@@ -15,6 +16,8 @@ use std::{
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
+    /// The one the search asks.
+    pub site: Site,
     pub output_dir: PathBuf,
     pub create_cbz: bool,
     /// One CBZ for the whole book instead of one per chapter.
@@ -28,6 +31,7 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            site: Site::default(),
             output_dir: PathBuf::new(),
             create_cbz: true,
             single_cbz: false,
@@ -77,7 +81,7 @@ impl Store {
     /// An unreadable file is set aside rather than overwritten, so nothing is lost.
     pub fn load(path: PathBuf, default_output: PathBuf) -> io::Result<Self> {
         let mut data = match fs::read(&path) {
-            Ok(bytes) => serde_json::from_slice(&bytes).or_else(|error| {
+            Ok(bytes) => parse(&bytes).or_else(|error| {
                 let backup = path.with_extension("json.broken");
                 eprintln!("{}: {error}, moved to {}", path.display(), backup.display());
                 fs::rename(&path, backup).map(|()| Data::default())
@@ -153,6 +157,22 @@ impl Store {
     }
 }
 
+/// Sites scand no longer has.
+const GONE_SITES: [&str; 1] = ["lel-scan"];
+
+/// Books of a site that is gone are left out, else they would make the whole library unreadable.
+/// Their files stay on disk.
+fn parse(bytes: &[u8]) -> serde_json::Result<Data> {
+    let mut json: Value = serde_json::from_slice(bytes)?;
+    if let Some(books) = json.get_mut("books").and_then(Value::as_array_mut) {
+        books.retain(|book| {
+            let site = book["site"].as_str();
+            !site.is_some_and(|site| GONE_SITES.contains(&site))
+        });
+    }
+    serde_json::from_value(json)
+}
+
 /// The title names the download folder: the same manga from two sites must not share one.
 fn unique_title(books: &[Book], title: String, site: Site) -> String {
     let folder = files::safe_name(&title);
@@ -207,10 +227,32 @@ mod tests {
     }
 
     #[test]
+    fn settings_saved_before_the_choice_of_a_site_are_kept() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("data.json");
+        fs::write(&path, r#"{"settings":{"outputDir":"/mangas"}}"#).unwrap();
+        let settings = Store::load(path, "/x".into()).unwrap().data.settings;
+        assert_eq!(settings.output_dir, PathBuf::from("/mangas"));
+        assert_eq!(settings.site, Site::AnimeSama);
+    }
+
+    #[test]
+    fn books_of_a_site_that_is_gone_do_not_take_the_others_away() {
+        let book =
+            |site| format!(r#"{{"url":"{site}","site":"{site}","title":"A","chapters":[]}}"#);
+        let json = |site| format!(r#"{{"books":[{},{}]}}"#, book("scan-vf"), book(site));
+        let books = parse(json("lel-scan").as_bytes()).unwrap().books;
+        assert_eq!(books.len(), 1);
+        assert_eq!(books[0].site, Site::ScanVf);
+        // Anything else is a broken file, to be set aside
+        assert!(parse(json("other").as_bytes()).is_err());
+    }
+
+    #[test]
     fn same_manga_from_two_sites_gets_two_folders() {
         let book = Book {
-            url: "https://lelscan.net/one-piece/".into(),
-            site: Site::LelScan,
+            url: "https://sushiscan.net/catalogue/one-piece/".into(),
+            site: Site::SushiScan,
             title: "One Piece".into(),
             chapters: vec![],
             page_counts: HashMap::new(),

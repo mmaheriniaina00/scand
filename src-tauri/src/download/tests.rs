@@ -147,11 +147,11 @@ async fn cancelled_job_stops_without_starting() {
 async fn live_chapter_to_cbz() {
     let tmp = tempfile::tempdir().unwrap();
     let job = Job {
-        site: Site::LelScan,
-        book_url: "https://lelscan.net/one-piece/".into(),
+        site: Site::SushiScan,
+        book_url: "https://sushiscan.net/catalogue/one-piece/".into(),
         title: "One Piece".into(),
-        chapters: vec!["1142".into(), "99999".into()],
-        all_chapters: vec!["1142".into()],
+        chapters: vec!["1180".into(), "99999".into()],
+        all_chapters: vec!["1180".into()],
         page_counts: HashMap::new(),
         settings: Settings {
             output_dir: tmp.path().into(),
@@ -167,7 +167,7 @@ async fn live_chapter_to_cbz() {
     let events = events.into_inner().unwrap();
     assert!(
         events.contains(&Event::ChapterDone {
-            chapter: "1142".into()
+            chapter: "1180".into()
         }),
         "{events:?}"
     );
@@ -176,7 +176,7 @@ async fn live_chapter_to_cbz() {
             .iter()
             .any(|e| matches!(e, Event::ChapterFailed { partial: false, .. }))
     );
-    let cbz = files::cbz_path(tmp.path(), "One Piece", "1142");
+    let cbz = files::cbz_path(tmp.path(), "One Piece", "1180");
     let zip = zip::ZipArchive::new(std::fs::File::open(cbz).unwrap()).unwrap();
-    assert_eq!(zip.len(), 16);
+    assert_eq!(zip.len(), 15);
 }

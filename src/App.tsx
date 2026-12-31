@@ -22,7 +22,7 @@ export function App() {
   const { run, fail, error, clearError } = useTask();
   const { books, settings, reload, add, remove, markDone, saveReading } = useLibrary();
   const { selectionOf, select, clear } = useSelections();
-  const search = useSearch();
+  const search = useSearch(settings?.site);
   /** `SEARCH` or the URL of a book. Without one, the first book is shown. */
   const [page, setPage] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);

@@ -1,6 +1,6 @@
 /** What the Rust side sends and expects. Mirrors `src-tauri/src/` by hand. */
 
-export type Site = "anime-sama" | "scan-vf" | "lel-scan" | "sushi-scan";
+export type Site = "anime-sama" | "scan-vf" | "sushi-scan";
 /** What the numbers of a book count. */
 export type Unit = "chapter" | "volume";
 export type Reader =
@@ -33,6 +33,8 @@ export interface Reading {
 }
 
 export interface Settings {
+  /** The one the search asks. */
+  site: Site;
   outputDir: string;
   createCbz: boolean;
   singleCbz: boolean;

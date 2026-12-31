@@ -2,12 +2,13 @@
 
 use super::{
     BookInfo, Hit, Result, Site, Target,
-    chapters::chapter_from_segment,
-    html::{LAYOUT_CHANGED, parse_linked_book, selector},
+    chapters::{chapter_from_segment, sort_chapters},
+    html::{LAYOUT_CHANGED, all_text, first_text, selector},
     http::{get_bytes, get_text, page},
 };
 use scraper::Html;
 use serde::Deserialize;
+use std::collections::HashMap;
 use url::Url;
 
 const BASE: &str = "https://www.scan-vf.net";
@@ -59,9 +60,35 @@ pub(super) async fn fetch_cover(client: &reqwest::Client, slug: &str) -> Result<
     get_bytes(client, page(&url)?).await
 }
 
+pub(super) async fn fetch_summary(client: &reqwest::Client, slug: &str) -> Result<Option<String>> {
+    let html = get_text(client, page(&format!("{BASE}/{slug}"))?).await?;
+    Ok(all_text(&html, ".well h5 + p"))
+}
+
 pub(super) async fn fetch_book(client: &reqwest::Client, book_url: &str) -> Result<BookInfo> {
     let html = get_text(client, page(book_url)?).await?;
-    parse_linked_book(&html, "h2.widget-title")
+    parse_book(&html)
+}
+
+/// Every chapter is a link ending in `/chapitre-N`.
+/// Pages also link to other books, so the slug is taken from the most linked one.
+fn parse_book(html: &str) -> Result<BookInfo> {
+    let title = first_text(html, "h2.widget-title").ok_or(LAYOUT_CHANGED)?;
+    let mut by_slug: HashMap<String, Vec<String>> = HashMap::new();
+    for link in Html::parse_document(html).select(&selector("a[href*='/chapitre-']")) {
+        let href = link.attr("href").unwrap_or_default().trim_end_matches('/');
+        let mut segments = href.rsplit('/');
+        let chapter = segments.next().and_then(chapter_from_segment);
+        if let (Some(chapter), Some(slug)) = (chapter, segments.next()) {
+            by_slug.entry(slug.to_string()).or_default().push(chapter);
+        }
+    }
+    let chapters = by_slug
+        .into_values()
+        .map(sort_chapters)
+        .max_by_key(Vec::len)
+        .unwrap_or_default();
+    Ok(BookInfo { title, chapters })
 }
 
 pub(super) async fn fetch_pages(
@@ -93,6 +120,17 @@ mod tests {
         assert_eq!(hits[0].url, "https://www.scan-vf.net/one_piece");
         assert!(parse_search(r#"{"suggestions":[]}"#).unwrap().is_empty());
         assert!(parse_search("<html></html>").is_err());
+    }
+
+    #[test]
+    fn book_page_lists_sorted_unique_chapters_of_the_main_book() {
+        let html = r#"<h2 class="widget-title"> One&nbsp;Piece </h2>
+            <a href="https://x/one_piece/chapitre-10">a</a><a href="https://x/one_piece/chapitre-2">b</a>
+            <a href="https://x/one_piece/chapitre-2/">b</a><a href="https://x/one_piece/chapitre-2.5">c</a>
+            <a href="https://x/naruto/chapitre-700">other</a>"#;
+        let book = parse_book(html).unwrap();
+        assert_eq!(book.title, "One Piece");
+        assert_eq!(book.chapters, ["2", "2.5", "10"]);
     }
 
     #[test]

@@ -1,11 +1,5 @@
 import type { Hit } from "../api";
 
-/** One manga, with the sites that have it. */
-export interface Result {
-  title: string;
-  hits: Hit[];
-}
-
 /** Letters and digits only: "One-Piece" and "one piece " are the same manga. */
 const simplify = (text: string) =>
   text
@@ -13,24 +7,17 @@ const simplify = (text: string) =>
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]/gu, "");
 
-/** Groups what the sites found by manga, the titles closest to the query first. */
-export function groupHits(hits: Hit[], query: string): Result[] {
-  const results = new Map<string, Result>();
-  for (const hit of hits) {
-    const key = simplify(hit.title);
-    const result = results.get(key);
-    if (result) result.hits.push(hit);
-    else results.set(key, { title: hit.title, hits: [hit] });
-  }
-
+/** The titles closest to the query first, else in the order of the site. */
+export function sortHits(hits: Hit[], query: string): Hit[] {
   const wanted = simplify(query);
-  const distance = ([title]: [string, Result]) => {
+  const distance = (hit: Hit) => {
+    const title = simplify(hit.title);
     if (title === wanted) return 0;
     if (title.startsWith(wanted)) return 1;
     return title.includes(wanted) ? 2 : 3;
   };
-  return [...results].sort((a, b) => distance(a) - distance(b)).map(([, result]) => result);
+  return hits.toSorted((a, b) => distance(a) - distance(b));
 }
 
-/** "https://…" or "lelscan.net/one-piece": an address rather than a title. */
+/** "https://…" or "scan-vf.net/one_piece": an address rather than a title. */
 export const isLink = (text: string) => /^\s*(https?:\/\/|[\w-]+(\.[\w-]+)+\/)\S*\s*$/i.test(text);
