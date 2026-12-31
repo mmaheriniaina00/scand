@@ -1,7 +1,7 @@
 use super::open_folder;
 use crate::{
     files::{self, OnDisk},
-    sites::{self, Site},
+    sites::{self, Site, Unit},
     state::App,
     store::{Book, Reading, Settings},
 };
@@ -15,6 +15,7 @@ use tauri::{AppHandle, State};
 pub struct BookView {
     url: String,
     site: Site,
+    unit: Unit,
     title: String,
     chapters: Vec<String>,
     on_disk: HashMap<String, OnDisk>,
@@ -26,6 +27,7 @@ impl BookView {
         Self {
             url: book.url.clone(),
             site: book.site,
+            unit: Unit::of(&book.url),
             title: book.title.clone(),
             chapters: book.chapters.clone(),
             on_disk: files::scan_book(

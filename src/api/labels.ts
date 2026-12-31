@@ -1,4 +1,4 @@
-import type { Reader, Site } from "./types";
+import type { Reader, Site, Unit } from "./types";
 
 export const siteNames: Record<Site, string> = {
   "anime-sama": "anime-sama",
@@ -8,6 +8,12 @@ export const siteNames: Record<Site, string> = {
 };
 
 export const sites = Object.keys(siteNames) as Site[];
+
+/** Both are masculine, so that sentences only change by this word. */
+export const unitNames: Record<Unit, string> = {
+  chapter: "chapitre",
+  volume: "volume",
+};
 
 export const readerNames: Record<"Kobo" | "Kindle", [Reader, string][]> = {
   Kobo: [

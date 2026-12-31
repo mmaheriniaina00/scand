@@ -1,7 +1,8 @@
 import { Button, Select, SelectItem } from "@carbon/react";
 import { ArrowLeftIcon, ArrowRightIcon, CornersInIcon, CornersOutIcon, XIcon } from "@phosphor-icons/react";
-import type { Book } from "../api";
+import { type Book, unitNames } from "../api";
 import { isDone } from "../utils/chapters";
+import { capitalize } from "../utils/text";
 
 interface Props {
   book: Book;
@@ -19,6 +20,7 @@ interface Props {
 }
 
 export function ReadingBar({ book, chapter, page, pages, rightToLeft, fullscreen, ...on }: Props) {
+  const unit = capitalize(unitNames[book.unit]);
   const readable = book.chapters.filter((c) => c === chapter || isDone(book, c));
 
   return (
@@ -38,12 +40,12 @@ export function ReadingBar({ book, chapter, page, pages, rightToLeft, fullscreen
         id="reading-chapter"
         size="md"
         hideLabel
-        labelText="Chapitre"
+        labelText={unit}
         value={chapter}
         onChange={(e) => on.onChapter(e.target.value)}
       >
         {readable.map((c) => (
-          <SelectItem key={c} value={c} text={`Chapitre ${c}`} />
+          <SelectItem key={c} value={c} text={`${unit} ${c}`} />
         ))}
       </Select>
       <Select

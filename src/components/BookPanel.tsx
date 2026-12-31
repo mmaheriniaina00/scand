@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
-import type { Book, Reading } from "../api";
+import { type Book, type Reading, unitNames } from "../api";
 import { useRangeFields } from "../hooks/useRangeFields";
 import type { Live } from "../utils/chapterState";
 import { groupChapters, resumeIndex } from "../utils/chapters";
@@ -44,7 +44,7 @@ export function BookPanel({ book, live = noLive, selected, running, onSelect, on
     onSelect(chapters);
     show(firstOf(chapters));
   };
-  const range = useRangeFields(book.chapters, selectAndShow);
+  const range = useRangeFields(book.chapters, unitNames[book.unit], selectAndShow);
 
   return (
     <section className="book">

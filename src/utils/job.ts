@@ -1,9 +1,10 @@
-import type { Book, DownloadEvent } from "../api";
+import { type Book, type DownloadEvent, type Unit, unitNames } from "../api";
 import type { Live } from "./chapterState";
-import { plural } from "./text";
+import { capitalize, plural } from "./text";
 
 export interface Job {
   url: string;
+  unit: Unit;
   title: string;
   chapters: string[];
   live: Record<string, Live>;
@@ -15,6 +16,7 @@ export interface Job {
 
 export const newJob = (book: Book, chapters: string[]): Job => ({
   url: book.url,
+  unit: book.unit,
   title: book.title,
   chapters,
   live: Object.fromEntries(chapters.map((c) => [c, { state: "queued", progress: 0 }])),
@@ -72,16 +74,17 @@ export function summarise(job: Job): JobSummary {
   const total = job.chapters.length;
   const settled = total - waiting - (active ? 1 : 0);
   const saved = total - failed.length;
+  const unit = unitNames[job.unit];
 
   let status: string;
   if (job.finished === "cancelled") {
     status = "Téléchargement arrêté. Les images déjà reçues seront réutilisées.";
   } else if (job.finished === "done") {
-    status = `${plural(saved, "chapitre")} sur ${total} enregistré${saved > 1 ? "s" : ""}.`;
+    status = `${plural(saved, unit)} sur ${total} enregistré${saved > 1 ? "s" : ""}.`;
   } else if (job.bundling) {
-    status = "Regroupement des chapitres dans un seul CBZ…";
+    status = `Regroupement des ${unit}s dans un seul CBZ…`;
   } else {
-    status = active ? `Chapitre ${active[0]}, ${settled + 1} sur ${total}` : "Préparation…";
+    status = active ? `${capitalize(unit)} ${active[0]}, ${settled + 1} sur ${total}` : "Préparation…";
   }
 
   return {

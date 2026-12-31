@@ -1,6 +1,6 @@
 import { Button } from "@carbon/react";
 import { DownloadSimpleIcon } from "@phosphor-icons/react";
-import type { Book } from "../api";
+import { type Book, unitNames } from "../api";
 import { formatRange, isDone } from "../utils/chapters";
 import { plural } from "../utils/text";
 
@@ -21,7 +21,7 @@ export function SelectionBar({ book, selected, running, onDownload }: Props) {
       {chosen.length > 0 ? (
         <p className="selection-bar__text">
           <strong>
-            {plural(chosen.length, "chapitre")} {chosen.length > 1 ? "choisis" : "choisi"}
+            {plural(chosen.length, unitNames[book.unit])} {chosen.length > 1 ? "choisis" : "choisi"}
             {again > 0 && `, dont ${again} déjà sur ton disque`}
           </strong>
           <span title={range}>{range}</span>

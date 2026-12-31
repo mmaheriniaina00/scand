@@ -1,4 +1,4 @@
-import type { Book } from "../api";
+import { type Book, unitNames } from "../api";
 import { useChapterPainting } from "../hooks/useChapterPainting";
 import type { Live } from "../utils/chapterState";
 import type { ChapterGroup as Group } from "../utils/chapters";
@@ -30,6 +30,7 @@ export function ChapterGroups({ book, groups, live, selected, onSelect }: Props)
       {groups.map((group) => (
         <ChapterGroup
           key={group.start}
+          unit={unitNames[book.unit]}
           group={group}
           onDisk={book.onDisk}
           live={live}

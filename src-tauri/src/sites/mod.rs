@@ -39,6 +39,33 @@ impl Site {
     }
 }
 
+/// What the numbers of a book count.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Unit {
+    Chapter,
+    Volume,
+}
+
+impl Unit {
+    pub fn of(book_url: &str) -> Self {
+        // No other site has books by volumes
+        if sushi_scan::is_volumes(book_url) {
+            Self::Volume
+        } else {
+            Self::Chapter
+        }
+    }
+
+    /// For messages. Both are masculine.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Chapter => "chapitre",
+            Self::Volume => "volume",
+        }
+    }
+}
+
 /// What a pasted URL points to, before any request is made.
 #[derive(Debug, PartialEq)]
 pub struct Target {
@@ -196,7 +223,8 @@ pub async fn fetch_pages(
         Site::SushiScan => sushi_scan::fetch_pages(client, book_url, chapter).await,
     }?;
     if pages.is_empty() {
-        return Err(format!("Aucune image trouvée pour le chapitre {chapter}."));
+        let unit = Unit::of(book_url).name();
+        return Err(format!("Aucune image trouvée pour le {unit} {chapter}."));
     }
     Ok(pages)
 }
@@ -280,6 +308,11 @@ mod tests {
         assert_eq!(cover("https://lelscan.net/one-piece/").slug, "one-piece");
         let sushi = "https://sushiscan.net/catalogue/berserk/";
         assert_eq!(cover(sushi), cover(&format!("{sushi}volumes/")));
+        assert_eq!(Unit::of(sushi), Unit::Chapter);
+        assert_eq!(Unit::of(&format!("{sushi}volumes/")), Unit::Volume);
+        // A manga whose slug would be "volumes"
+        let volumes = "https://sushiscan.net/catalogue/volumes/";
+        assert_eq!(Unit::of(volumes), Unit::Chapter);
         assert!(Cover::of("https://example.com/one-piece").is_err());
     }
 

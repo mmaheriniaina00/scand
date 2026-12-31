@@ -1,5 +1,5 @@
 import { InlineNotification, SelectableTag, TextInput } from "@carbon/react";
-import type { Book } from "../api";
+import { type Book, unitNames } from "../api";
 import type { useRangeFields } from "../hooks/useRangeFields";
 import { quickPicks } from "../utils/chapters";
 
@@ -12,6 +12,7 @@ interface Props {
 
 /** Ways to select many chapters at once. */
 export function ChapterToolbar({ book, selected, range, onPick }: Props) {
+  const unit = unitNames[book.unit];
   const isPicked = (chapters: string[]) =>
     chapters.length === selected.size && chapters.every((chapter) => selected.has(chapter));
 
@@ -45,11 +46,11 @@ export function ChapterToolbar({ book, selected, range, onPick }: Props) {
           );
         })}
       </div>
-      <div className="toolbar__range" role="group" aria-label="Plage de chapitres">
+      <div className="toolbar__range" role="group" aria-label={`Plage de ${unit}s`}>
         <span aria-hidden="true">Du</span>
-        {field("from", "Du chapitre", book.chapters[0])}
+        {field("from", `Du ${unit}`, book.chapters[0])}
         <span aria-hidden="true">au</span>
-        {field("to", "Au chapitre", book.chapters.at(-1))}
+        {field("to", `Au ${unit}`, book.chapters.at(-1))}
       </div>
       {range.error && (
         <InlineNotification

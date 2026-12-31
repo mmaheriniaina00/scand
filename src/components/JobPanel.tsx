@@ -1,7 +1,8 @@
 import { Accordion, AccordionItem, Button, InlineNotification, ProgressBar } from "@carbon/react";
 import { type IconProps, StopIcon, XIcon } from "@phosphor-icons/react";
+import { unitNames } from "../api";
 import { type Job, isRunning, summarise } from "../utils/job";
-import { plural } from "../utils/text";
+import { capitalize, plural } from "../utils/text";
 
 const StopFilled = (props: IconProps) => <StopIcon weight="fill" {...props} />;
 
@@ -14,6 +15,7 @@ interface Props {
 export function JobPanel({ job, onCancel, onDismiss }: Props) {
   const { status, progress, failed } = summarise(job);
   const running = isRunning(job);
+  const unit = unitNames[job.unit];
 
   return (
     <section className="job" aria-label="Téléchargement">
@@ -43,11 +45,11 @@ export function JobPanel({ job, onCancel, onDismiss }: Props) {
       )}
       {failed.length > 0 && (
         <Accordion size="sm">
-          <AccordionItem title={`${plural(failed.length, "chapitre")} en échec`}>
+          <AccordionItem title={`${plural(failed.length, unit)} en échec`}>
             <ul className="job__failures">
               {failed.map(({ chapter, message }) => (
                 <li key={chapter}>
-                  Chapitre {chapter} : {message}
+                  {capitalize(unit)} {chapter} : {message}
                 </li>
               ))}
             </ul>

@@ -1,6 +1,8 @@
 /** What the Rust side sends and expects. Mirrors `src-tauri/src/` by hand. */
 
 export type Site = "anime-sama" | "scan-vf" | "lel-scan" | "sushi-scan";
+/** What the numbers of a book count. */
+export type Unit = "chapter" | "volume";
 export type Reader =
   | "kobo-nia"
   | "kobo-clara"
@@ -16,6 +18,7 @@ export type OnDisk = "partial" | "done";
 export interface Book {
   url: string;
   site: Site;
+  unit: Unit;
   title: string;
   chapters: string[];
   onDisk: Record<string, OnDisk>;

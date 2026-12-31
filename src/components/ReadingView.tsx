@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { InlineLoading } from "@carbon/react";
-import type { Book, Reading } from "../api";
+import { type Book, type Reading, unitNames } from "../api";
 import { useFullscreen } from "../hooks/useFullscreen";
 import { usePixelSize } from "../hooks/usePixelSize";
 import { useReading } from "../hooks/useReading";
 import { useReadingDirection } from "../hooks/useReadingDirection";
 import { useReadingKeys } from "../hooks/useReadingKeys";
+import { capitalize } from "../utils/text";
 import { ReadingBar } from "./ReadingBar";
 import { ReadingEnd } from "./ReadingEnd";
 import { ReadingPages } from "./ReadingPages";
@@ -94,6 +95,7 @@ export function ReadingView({ book, start, downloading, onRead, onDownload, onCl
         {zone("right", rightToLeft ? "Page précédente" : "Page suivante", right)}
         {(ended || error) && (
           <ReadingEnd
+            unit={unitNames[book.unit]}
             chapter={chapter}
             next={reading.next}
             error={error}
@@ -105,7 +107,9 @@ export function ReadingView({ book, start, downloading, onRead, onDownload, onCl
       </div>
 
       <footer className="reading__status">
-        <span>Chapitre {chapter}</span>
+        <span>
+          {capitalize(unitNames[book.unit])} {chapter}
+        </span>
         <span role="status">{page !== null && `${page} / ${pages}`}</span>
       </footer>
     </main>

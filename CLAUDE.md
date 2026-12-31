@@ -75,7 +75,7 @@ Adding a site means a file with `target`, `search`, `fetch_cover`, `fetch_book` 
 - **anime-sama**: page counts come from a JSON endpoint keyed by the exact `#titreOeuvre` title, trailing space included, and image URLs are built from it. The domain changes often; every `anime-sama.*` host is mapped to the `BASE` constant of `anime_sama.rs`.
 - **lelscan.net** (formerly lelscans.net): no search, so the catalogue on the home page is filtered. Pages come from the `#reader-data` JSON. The site answers 200 for chapters that do not exist, so the returned chapter number must be checked.
 - **scan-vf.net**: images are the `data-src` attributes under `#all`.
-- **sushiscan.net**: pages come from the JSON given to `ts_reader.run(…)`. Chapters and volumes of a manga are two books; the `volumes/` that ends the URL of the second is ours, the site does not know it. URLs of chapters cannot be guessed, so they are read on the page of the manga each time. Images need a `Referer`, added by `sites::request`: use it for any request for an image. Only the first page of search results is read.
+- **sushiscan.net**: pages come from the JSON given to `ts_reader.run(…)`. Chapters and volumes of a manga are two books; the `volumes/` that ends the URL of the second is ours, the site does not know it. The code says "chapter" for both; `BookView.unit` gives the word the UI shows. URLs of chapters cannot be guessed, so they are read on the page of the manga each time. Images need a `Referer`, added by `sites::request`: use it for any request for an image. Only the first page of search results is read.
 
 ### Invariants
 

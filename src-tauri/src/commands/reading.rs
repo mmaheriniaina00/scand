@@ -1,4 +1,4 @@
-use crate::{files, state::App, store::Reading};
+use crate::{files, sites::Unit, state::App, store::Reading};
 use tauri::{AppHandle, Manager, State};
 
 /// Gets a downloaded chapter ready for the `page://` scheme, and returns its number of pages.
@@ -9,13 +9,14 @@ pub async fn open_chapter(
     url: String,
     chapter: String,
 ) -> Result<usize, String> {
+    let unit = Unit::of(&url).name();
     let (output, title, page_count) = {
         let store = app.store();
         // Only known chapters: ids become file names.
         let book = store
             .book(&url)
             .filter(|book| book.chapters.contains(&chapter))
-            .ok_or("Ce chapitre n'est plus dans la bibliothèque.")?;
+            .ok_or_else(|| format!("Ce {unit} n'est plus dans la bibliothèque."))?;
         (
             store.data.settings.output_dir.clone(),
             book.title.clone(),
@@ -34,9 +35,9 @@ pub async fn open_chapter(
     })
     .await
     .map_err(|e| e.to_string())?
-    .map_err(|e| format!("Impossible d'ouvrir le chapitre {chapter} : {e}"))?
+    .map_err(|e| format!("Impossible d'ouvrir le {unit} {chapter} : {e}"))?
     .filter(|pages| pages.len() > 0)
-    .ok_or_else(|| format!("Le chapitre {chapter} n'est pas téléchargé en entier."))?;
+    .ok_or_else(|| format!("Le {unit} {chapter} n'est pas téléchargé en entier."))?;
 
     let count = pages.len();
     app.keep_open(url, chapter, pages);

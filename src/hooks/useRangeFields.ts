@@ -9,6 +9,8 @@ const read = (text: string) => (text.trim() ? Number(text.trim().replace(",", ".
 /** Two fields, "from" and "to", that select the chapters between them while the user types. */
 export function useRangeFields(
   chapters: string[],
+  /** The word for a chapter in this book. */
+  unit: string,
   onSelect: (chapters: ReadonlySet<string>) => void,
 ) {
   const [fields, setFields] = useState(empty);
@@ -21,8 +23,8 @@ export function useRangeFields(
 
   const found = find(fields);
   let error = "";
-  if (found === undefined) error = "Écris un numéro de chapitre, par exemple 12.";
-  else if (found?.size === 0) error = "Aucun chapitre entre ces numéros.";
+  if (found === undefined) error = `Écris un numéro de ${unit}, par exemple 12.`;
+  else if (found?.size === 0) error = `Aucun ${unit} entre ces numéros.`;
 
   return {
     ...fields,

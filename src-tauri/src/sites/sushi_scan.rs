@@ -5,7 +5,7 @@
 //! only scand knows.
 
 use super::{
-    BookInfo, Hit, Result, Site, Target, Version,
+    BookInfo, Hit, Result, Site, Target, Unit, Version,
     chapters::{chapter_from_segment, is_chapter_id, sort_chapters},
     html::{LAYOUT_CHANGED, first_text, selector},
     http::{get_bytes, get_text, page},
@@ -163,6 +163,11 @@ fn manga_page(slug: &str) -> Result<Url> {
     page(&format!("{BASE}/catalogue/{slug}/"))
 }
 
+pub(super) fn is_volumes(book_url: &str) -> bool {
+    book_url.starts_with(BASE)
+        && split_book_url(book_url).is_ok_and(|(_, kind)| kind == Kind::Volumes)
+}
+
 /// The page of the manga a book is on, and which of its two lists the book is.
 fn split_book_url(book_url: &str) -> Result<(Url, Kind)> {
     match book_url.strip_suffix("volumes/") {
@@ -257,7 +262,10 @@ pub(super) async fn fetch_pages(
     let release = parse_releases(&get_text(client, manga).await?)
         .into_iter()
         .find(|r| r.kind == kind && r.id == chapter)
-        .ok_or_else(|| format!("Le chapitre {chapter} n'est plus sur sushiscan.net."))?;
+        .ok_or_else(|| {
+            let unit = Unit::of(book_url).name();
+            format!("Le {unit} {chapter} n'est plus sur sushiscan.net.")
+        })?;
     parse_pages(&get_text(client, release.url).await?)
 }
 

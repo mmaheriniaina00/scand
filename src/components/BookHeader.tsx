@@ -1,9 +1,9 @@
 import { Button } from "@carbon/react";
 import { ArrowsClockwiseIcon, BookOpenIcon, FolderOpenIcon, TrashIcon } from "@phosphor-icons/react";
-import { type Book, type Reading, siteNames } from "../api";
+import { type Book, type Reading, siteNames, unitNames } from "../api";
 import { useTask } from "../hooks/useTask";
 import { countDone, readingStart } from "../utils/chapters";
-import { plural } from "../utils/text";
+import { capitalize, plural } from "../utils/text";
 import { Cover } from "./Cover";
 
 interface Props {
@@ -18,6 +18,7 @@ interface Props {
 
 export function BookHeader({ book, selected, running, onRead, onRefresh, onOpenFolder, onRemove }: Props) {
   const refresh = useTask();
+  const unit = unitNames[book.unit];
   const start = readingStart(book, selected);
 
   return (
@@ -26,7 +27,7 @@ export function BookHeader({ book, selected, running, onRead, onRefresh, onOpenF
       <div className="book-header__text">
         <h1>{book.title}</h1>
         <p>
-          {plural(book.chapters.length, "chapitre")} sur {siteNames[book.site]}, {countDone(book)} sur ton disque
+          {plural(book.chapters.length, unit)} sur {siteNames[book.site]}, {countDone(book)} sur ton disque
         </p>
         <div className="book-header__actions">
           <Button
@@ -34,7 +35,7 @@ export function BookHeader({ book, selected, running, onRead, onRefresh, onOpenF
             size="sm"
             renderIcon={BookOpenIcon}
             disabled={!start}
-            title={start ? `Chapitre ${start.chapter}, page ${start.page}` : "Télécharge d'abord un chapitre"}
+            title={start ? `${capitalize(unit)} ${start.chapter}, page ${start.page}` : `Télécharge d'abord un ${unit}`}
             onClick={() => start && onRead(start)}
           >
             {start && start === book.reading ? "Reprendre" : "Lire"}
@@ -46,7 +47,7 @@ export function BookHeader({ book, selected, running, onRead, onRefresh, onOpenF
             disabled={refresh.busy}
             onClick={() => refresh.run(onRefresh)}
           >
-            {refresh.busy ? "Actualisation…" : "Actualiser les chapitres"}
+            {refresh.busy ? "Actualisation…" : `Actualiser les ${unit}s`}
           </Button>
           <Button kind="ghost" size="sm" renderIcon={FolderOpenIcon} onClick={onOpenFolder}>
             Ouvrir le dossier
