@@ -1,6 +1,6 @@
 /** What the Rust side sends and expects. Mirrors `src-tauri/src/` by hand. */
 
-export type Site = "anime-sama" | "scan-vf" | "lel-scan";
+export type Site = "anime-sama" | "scan-vf" | "lel-scan" | "sushi-scan";
 export type Reader =
   | "kobo-nia"
   | "kobo-clara"

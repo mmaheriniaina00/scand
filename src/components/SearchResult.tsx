@@ -15,7 +15,7 @@ interface Props {
 /** A manga and the sites to read it from. */
 export function SearchResult({ result, books, onAdd }: Props) {
   const manga = useOpenManga(onAdd);
-  // On anime-sama, the URL of a book continues that of its manga
+  // On anime-sama and sushiscan, the URL of a book continues that of its manga
   const isAdded = (hit: Hit) => books.some((book) => book.url.startsWith(hit.url) && book.site === hit.site);
 
   return (

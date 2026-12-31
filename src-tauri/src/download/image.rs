@@ -50,7 +50,10 @@ pub(super) async fn save_image(
 /// The error says whether trying again may help.
 async fn fetch_image(client: &reqwest::Client, url: &Url) -> Result<Vec<u8>, (String, bool)> {
     let network = |e: reqwest::Error| (sites::describe(&e).to_string(), true);
-    let response = client.get(url.clone()).send().await.map_err(network)?;
+    let response = sites::request(client, url.clone())
+        .send()
+        .await
+        .map_err(network)?;
     let status = response.status();
     if !status.is_success() {
         let retry = status.is_server_error() || status.as_u16() == 429;

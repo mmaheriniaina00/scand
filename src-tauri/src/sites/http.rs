@@ -36,10 +36,21 @@ fn interrupted(host: &str, error: &reqwest::Error) -> String {
     format!("Réponse de {host} interrompue ({}).", describe(error))
 }
 
+/// sushiscan.net only gives its images to those who say they come from its pages.
+pub fn request(client: &reqwest::Client, url: Url) -> reqwest::RequestBuilder {
+    let host = url.host_str().unwrap_or_default();
+    let is_sushi_scan = host == "sushiscan.net" || host.ends_with(".sushiscan.net");
+    let request = client.get(url);
+    if is_sushi_scan {
+        request.header(reqwest::header::REFERER, "https://sushiscan.net/")
+    } else {
+        request
+    }
+}
+
 async fn get(client: &reqwest::Client, url: Url) -> Result<reqwest::Response> {
     let host = url.host_str().unwrap_or_default().to_string();
-    let response = client
-        .get(url)
+    let response = request(client, url)
         .send()
         .await
         .map_err(|e| format!("{host} ne répond pas ({}).", describe(&e)))?;
