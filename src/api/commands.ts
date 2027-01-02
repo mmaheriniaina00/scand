@@ -7,10 +7,11 @@ import type { Added, DownloadEvent, Hit, Library, Reading, Settings, Site, Versi
 export const loadLibrary = () => invoke<Library>("load_library");
 export const search = (site: Site, query: string) => invoke<Hit[]>("search", { site, query });
 export const listVersions = (url: string) => invoke<Version[]>("list_versions", { url });
-/** What the manga of a search result is about. null when its site does not say. */
+/** What the manga of a search result or a book is about. One paragraph per line, null when its site does not say. */
 export const loadSummary = (url: string) => invoke<string | null>("load_summary", { url });
-/** Address of a cover for an `<img>`, from the URL of a book or of a search result. */
-export const coverUrl = (url: string, width: number) => `${convertFileSrc(url, "cover")}?width=${width}`;
+/** Address of a cover for an `<img>`, from the URL of a book or of a search result. It is cut to the shape of a book unless `whole`. */
+export const coverUrl = (url: string, width: number, whole: boolean) =>
+  `${convertFileSrc(url, "cover")}?width=${width}${whole ? "&whole" : ""}`;
 export const addBook = (url: string) => invoke<Added>("add_book", { url });
 export const removeBook = (url: string) => invoke<void>("remove_book", { url });
 export const saveSettings = (settings: Settings) => invoke<void>("save_settings", { settings });

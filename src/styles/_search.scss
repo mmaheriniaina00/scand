@@ -36,8 +36,13 @@
 }
 
 .result {
-  display: flex;
+  display: block;
   block-size: 100%;
+}
+
+// Not on the tile itself: Carbon changes its `display` while it is disabled, so during a click
+.result__content {
+  display: flex;
   gap: $spacing-05;
 
   .cover {
@@ -69,7 +74,7 @@
 }
 
 // Keeps the text away from the tick, in the corner of the tile
-.result--added .result__text {
+.result__content--added .result__text {
   padding-inline-end: $spacing-06;
 }
 

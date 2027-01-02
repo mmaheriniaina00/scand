@@ -2,47 +2,90 @@
 @use "@carbon/react/scss/type" as *;
 
 .book {
-  display: flex;
+  --cover-width: 17rem;
+  display: grid;
   flex: 1;
-  flex-direction: column;
+  grid-template:
+    "header flap" auto
+    "toolbar flap" auto
+    "chapters flap" minmax(0, 1fr)
+    "bar flap" auto / minmax(0, 1fr) var(--cover-width);
   min-height: 0;
 }
 
 .book-header {
-  display: flex;
-  align-items: center;
-  gap: $spacing-06;
-  padding: $spacing-06 $spacing-06 $spacing-05;
-
-  .cover {
-    width: 5.625rem;
-  }
-}
-
-.book-header__text {
-  min-width: 0;
+  grid-area: header;
+  padding: $spacing-06;
 
   h1 {
-    @include type-style("heading-05");
+    @include type-style("heading-06");
     overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+
+  .book-header__long {
+    @include type-style("heading-05");
   }
 
   p {
     @include type-style("body-compact-01");
-    margin-block: $spacing-02 $spacing-03;
+    margin-block: $spacing-03 $spacing-05;
     color: var(--cds-text-secondary);
   }
 }
 
 .book-header__actions {
   display: flex;
-  flex-wrap: wrap;
-  // Text lines up with the title
-  margin-inline-start: -$spacing-05;
+  gap: $spacing-02;
+
+  // Without a chapter to read, the first icon lines up with the title, not its button
+  > .cds--icon-tooltip:first-child {
+    margin-inline-start: -$spacing-04;
+  }
+}
+
+// The image goes to the edges and stays there, only the text scrolls
+.book-flap {
+  display: flex;
+  flex-direction: column;
+  grid-area: flap;
+  min-height: 0;
+  border-inline-start: 1px solid var(--cds-border-subtle-00);
+  background: var(--cds-layer-01);
+
+  // A tall image leaves half of the flap to the text, and loses its bottom
+  .cover {
+    align-items: start;
+    max-block-size: 50%;
+  }
+
+  .book-flap__summary {
+    flex: 1;
+    min-height: 0;
+    padding: $spacing-05 $spacing-05 $spacing-06;
+    overflow-y: auto;
+    color: var(--cds-text-secondary);
+    text-wrap: pretty;
+    user-select: text;
+
+    &:focus-visible {
+      outline: 2px solid var(--cds-focus);
+      outline-offset: -2px;
+    }
+  }
+
+  p {
+    @include type-style("body-01");
+  }
+
+  p + p {
+    margin-block-start: $spacing-04;
+  }
 }
 
 .toolbar {
   display: flex;
+  grid-area: toolbar;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
@@ -75,7 +118,7 @@
 }
 
 .book__chapters {
-  flex: 1;
+  grid-area: chapters;
   min-height: 0;
   padding: $spacing-05 $spacing-06;
   overflow-y: auto;
@@ -84,7 +127,7 @@
 // As high as the footer of the sidebar, so that their borders make one line
 .selection-bar {
   display: flex;
-  flex: none;
+  grid-area: bar;
   align-items: center;
   gap: $spacing-03;
   box-sizing: content-box;
@@ -113,17 +156,53 @@
   }
 }
 
+@media (min-width: 90rem) {
+  .book {
+    --cover-width: 22rem;
+  }
+}
+
+// Too narrow for two columns: the flap lies between the title and the chapters
+@media (max-width: 60rem) {
+  .book {
+    --cover-width: 10rem;
+    grid-template:
+      "header" auto
+      "flap" auto
+      "toolbar" auto
+      "chapters" minmax(0, 1fr)
+      "bar" auto / minmax(0, 1fr);
+  }
+
+  .book-flap {
+    flex-direction: row;
+    height: 5.625rem;
+    margin: 0 $spacing-06 $spacing-05;
+    border: 0;
+
+    .cover {
+      width: var(--cover-width);
+      max-block-size: none;
+    }
+
+    .book-flap__summary {
+      padding-block: $spacing-03;
+    }
+  }
+}
+
 // Leave the height to the chapters
 @media (max-height: 40rem) {
   .book-header {
-    padding-block: $spacing-04 $spacing-03;
+    padding-block: $spacing-04;
 
-    .cover {
-      width: 3.4375rem;
+    h1,
+    .book-header__long {
+      @include type-style("heading-04");
     }
 
-    h1 {
-      @include type-style("heading-04");
+    p {
+      margin-block: $spacing-02 $spacing-03;
     }
   }
 }

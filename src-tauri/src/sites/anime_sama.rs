@@ -7,7 +7,7 @@
 use super::{
     BookInfo, Hit, Result, Site, Target, Version,
     chapters::{is_chapter_id, sort_chapters},
-    html::{LAYOUT_CHANGED, all_text, selector},
+    html::{LAYOUT_CHANGED, paragraphs, selector, summary},
     http::{get_bytes, get_text, page},
 };
 use scraper::Html;
@@ -17,6 +17,8 @@ use url::Url;
 /// The domain changes often: every `anime-sama.*` link is mapped to this one.
 const BASE: &str = "https://anime-sama.tv";
 const COVERS: &str = "https://cdn.jsdelivr.net/gh/Anime-Sama/IMG@img/contenu/thumb/";
+/// Not "l'anime" alone, which is also a verb: « la haine qui l'anime ».
+const ABOUT_ANIME: [&str; 3] = ["série animée", "adaptation animée", "dessin animé"];
 
 pub(super) fn target(path: &[&str]) -> Result<Target> {
     match path {
@@ -112,7 +114,19 @@ pub(super) async fn fetch_cover(client: &reqwest::Client, slug: &str) -> Result<
 
 pub(super) async fn fetch_summary(client: &reqwest::Client, slug: &str) -> Result<Option<String>> {
     let html = get_text(client, manga_page(slug)?).await?;
-    Ok(all_text(&html, "#synopsisText"))
+    Ok(parse_summary(&html))
+}
+
+/// The site has one page for a manga and its anime, and some summaries go on about the latter: the
+/// story stops there. The first paragraph always stays, so that a summary is never lost.
+fn parse_summary(html: &str) -> Option<String> {
+    let all = paragraphs(html, "#synopsisText");
+    let is_on_anime = |text: &String| {
+        let text = text.to_lowercase();
+        ABOUT_ANIME.iter().any(|words| text.contains(words))
+    };
+    let story = all.iter().skip(1).take_while(|text| !is_on_anime(text));
+    summary(&all[..all.len().min(1 + story.count())])
 }
 
 fn parse_cover(html: &str) -> Option<Url> {
@@ -218,6 +232,19 @@ mod tests {
             "https://anime-sama.tv/catalogue/sergeants-dragon/"
         );
         assert!(parse_search("<html></html>").is_err());
+    }
+
+    #[test]
+    fn summaries_stop_at_the_anime() {
+        let parse = |text: &str| parse_summary(&format!(r#"<p id="synopsisText">{text}</p>"#));
+        let story = "Guts est un mercenaire.\n\nLa haine l'anime.";
+        let kept = "Guts est un mercenaire.\nLa haine l'anime.";
+        assert_eq!(parse(story).unwrap(), kept);
+        let long = format!("{story}\n\nLa Série animée a 25 épisodes.\n\nElle est crue.");
+        assert_eq!(parse(&long).unwrap(), kept);
+        let only = "Une série animée de 1997.";
+        assert_eq!(parse(only).unwrap(), only);
+        assert_eq!(parse(""), None);
     }
 
     #[test]

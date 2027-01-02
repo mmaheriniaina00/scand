@@ -23,7 +23,7 @@ export function SearchResult({ hit, books, onAdd }: Props) {
   const added = books.some((book) => book.url.startsWith(hit.url) && book.site === hit.site);
 
   const content = (
-    <>
+    <div className={added ? "result__content result__content--added" : "result__content"}>
       <Cover url={hit.url} title={hit.title} />
       <div className="result__text">
         <h2>{hit.title}</h2>
@@ -34,7 +34,7 @@ export function SearchResult({ hit, books, onAdd }: Props) {
         )}
         <VersionPicker manga={manga} />
       </div>
-    </>
+    </div>
   );
 
   return (
@@ -44,7 +44,7 @@ export function SearchResult({ hit, books, onAdd }: Props) {
         <Tile className="result">{content}</Tile>
       ) : (
         <ClickableTile
-          className={added ? "result result--added" : "result"}
+          className="result"
           role="button"
           aria-label={`${added ? "Ouvrir" : "Ajouter"} ${hit.title}`}
           aria-describedby={summary ? summaryId : undefined}

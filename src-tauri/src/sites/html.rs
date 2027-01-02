@@ -20,16 +20,28 @@ pub(super) fn first_text(html: &str, css: &str) -> Option<String> {
     (!text.is_empty()).then_some(text)
 }
 
-/// The text of every element found, such as the paragraphs of a summary.
-pub(super) fn all_text(html: &str, css: &str) -> Option<String> {
-    let html = Html::parse_document(html);
-    let found = selector(css);
-    let words: Vec<&str> = html
-        .select(&found)
-        .flat_map(|element| element.text())
-        .flat_map(str::split_whitespace)
-        .collect();
-    (!words.is_empty()).then(|| words.join(" "))
+/// The paragraphs of a summary: every element found, itself cut where it has a blank line.
+pub(super) fn paragraphs(html: &str, css: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    for element in Html::parse_document(html).select(&selector(css)) {
+        let text: String = element.text().collect();
+        let mut words: Vec<&str> = Vec::new();
+        // The empty line ends the last paragraph
+        for line in text.lines().chain([""]) {
+            if !line.trim().is_empty() {
+                words.extend(line.split_whitespace());
+            } else if !words.is_empty() {
+                found.push(words.join(" "));
+                words.clear();
+            }
+        }
+    }
+    found
+}
+
+/// A summary as the UI takes it: one paragraph per line.
+pub(super) fn summary(paragraphs: &[String]) -> Option<String> {
+    (!paragraphs.is_empty()).then(|| paragraphs.join("\n"))
 }
 
 #[cfg(test)]
@@ -37,10 +49,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn paragraphs_do_not_stick_together() {
-        let html = "<div><p>Un&nbsp;pirate.</p><p> Un\n <br>trésor. </p></div>";
-        assert_eq!(all_text(html, "div p").unwrap(), "Un pirate. Un trésor.");
-        assert_eq!(all_text("<p> </p>", "p"), None);
-        assert_eq!(all_text(html, "h1"), None);
+    fn paragraphs_of_a_summary() {
+        let html =
+            "<div><p>Un&nbsp;pirate.</p><p> Un\n <br>trésor.\r\n \r\n Une île. </p><p> </p></div>";
+        let found = paragraphs(html, "div p");
+        assert_eq!(found, ["Un pirate.", "Un trésor.", "Une île."]);
+        assert_eq!(summary(&found).unwrap(), "Un pirate.\nUn trésor.\nUne île.");
+        assert_eq!(summary(&paragraphs(html, "h1")), None);
     }
 }

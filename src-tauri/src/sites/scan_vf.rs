@@ -3,7 +3,7 @@
 use super::{
     BookInfo, Hit, Result, Site, Target,
     chapters::{chapter_from_segment, sort_chapters},
-    html::{LAYOUT_CHANGED, all_text, first_text, selector},
+    html::{LAYOUT_CHANGED, first_text, paragraphs, selector, summary},
     http::{get_bytes, get_text, page},
 };
 use scraper::Html;
@@ -62,7 +62,7 @@ pub(super) async fn fetch_cover(client: &reqwest::Client, slug: &str) -> Result<
 
 pub(super) async fn fetch_summary(client: &reqwest::Client, slug: &str) -> Result<Option<String>> {
     let html = get_text(client, page(&format!("{BASE}/{slug}"))?).await?;
-    Ok(all_text(&html, ".well h5 + p"))
+    Ok(summary(&paragraphs(&html, ".well h5 + p")))
 }
 
 pub(super) async fn fetch_book(client: &reqwest::Client, book_url: &str) -> Result<BookInfo> {

@@ -17,3 +17,13 @@
     object-fit: cover;
   }
 }
+
+// The shape of most images, until this one is there
+.cover--whole {
+  aspect-ratio: auto;
+  min-block-size: calc(var(--cover-width) * 9 / 16);
+
+  img {
+    height: auto;
+  }
+}

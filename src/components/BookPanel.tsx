@@ -3,6 +3,7 @@ import { type Book, type Reading, unitNames } from "../api";
 import { useRangeFields } from "../hooks/useRangeFields";
 import type { Live } from "../utils/chapterState";
 import { groupChapters, resumeIndex } from "../utils/chapters";
+import { BookFlap } from "./BookFlap";
 import { BookHeader } from "./BookHeader";
 import { ChapterGroups } from "./ChapterGroups";
 import { ChapterToolbar } from "./ChapterToolbar";
@@ -49,6 +50,7 @@ export function BookPanel({ book, live = noLive, selected, running, onSelect, on
   return (
     <section className="book">
       <BookHeader book={book} selected={selected} running={running} onRead={onRead} {...actions} />
+      <BookFlap book={book} />
       <ChapterToolbar
         book={book}
         selected={selected}

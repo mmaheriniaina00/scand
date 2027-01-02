@@ -21,7 +21,7 @@ pub async fn list_versions(app: State<'_, App>, url: String) -> Result<Vec<Versi
     sites::fetch_versions(&app.client, url.trim()).await
 }
 
-/// What the manga of a search result is about, if its site says it.
+/// What the manga of a search result or a book is about, if its site says it.
 #[tauri::command]
 pub async fn load_summary(
     handle: AppHandle,
